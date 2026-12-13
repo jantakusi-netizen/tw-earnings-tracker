@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台股大盤與上市櫃財報即時看板</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://s3.tradingview.com/tv.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -232,6 +233,20 @@
         <div class="index-val">-</div>
         <div class="index-chg">載入中...</div>
       </div>
+    </div>
+
+    <!-- 大盤即時 K 線圖 -->
+    <div class="chart-card" style="margin-bottom:18px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <h3 class="chart-title" style="margin:0;">🕯️ 即時互動 K 線圖 (<span id="tvCurrentLabel">加權指數 TWSE:IX0001</span>)</h3>
+        <div class="quick-chips">
+          <button class="chip" onclick="renderMainKline('TWSE:IX0001', '加權指數 TWSE:IX0001')">加權指數</button>
+          <button class="chip" onclick="renderMainKline('TWSE:2330', '台積電 TWSE:2330')">2330 台積電</button>
+          <button class="chip" onclick="renderMainKline('TWSE:2317', '鴻海 TWSE:2317')">2317 鴻海</button>
+          <button class="chip" onclick="renderMainKline('TWSE:2454', '聯發科 TWSE:2454')">2454 聯發科</button>
+        </div>
+      </div>
+      <div id="tvMainChart" style="height:460px;border-radius:10px;overflow:hidden;"></div>
     </div>
 
     <!-- 個股選擇器 -->
@@ -532,6 +547,9 @@
           <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo 財報</a>
         </div>
 
+        <div class="section-title">🕯️ 個股 K 線走勢</div>
+        <div id="tvStockChart" style="height:320px;border-radius:10px;overflow:hidden;margin-bottom:16px;"></div>
+
         <div class="section-title">📰 近期財報與重大訊息 (${relatedNews.length} 筆)</div>
         ${relatedNews.length ? relatedNews.map((m) => `
           <div class="news-item">
@@ -544,6 +562,33 @@
         `).join("") : `<div class="empty" style="padding:20px;">近期無重大訊息公告</div>`}
       `;
       document.getElementById("stockModal").classList.add("open");
+      const tvPrefix = s.market === "上櫃" ? "TPEX" : "TWSE";
+      renderTvWidget("tvStockChart", `${tvPrefix}:${s.code}`);
+    }
+
+    function renderTvWidget(containerId, symbol) {
+      const el = document.getElementById(containerId);
+      if (!el || typeof TradingView === "undefined") return;
+      el.innerHTML = "";
+      new TradingView.widget({
+        autosize: true,
+        symbol,
+        interval: "D",
+        timezone: "Asia/Taipei",
+        theme: "dark",
+        style: "1",
+        locale: "zh_TW",
+        toolbar_bg: "#111827",
+        enable_publishing: false,
+        hide_top_toolbar: false,
+        allow_symbol_change: true,
+        container_id: containerId,
+      });
+    }
+
+    function renderMainKline(symbol, label) {
+      document.getElementById("tvCurrentLabel").textContent = label || symbol;
+      renderTvWidget("tvMainChart", symbol);
     }
 
     function closeStockModal() {
@@ -797,6 +842,7 @@
     }
     loadNotifyConfig();
     loadData(false);
+    renderMainKline("TWSE:IX0001", "加權指數 TWSE:IX0001");
     // 網頁開啟期間每 5 分鐘自動檢查一次新財報
     setInterval(() => loadData(false), 5 * 60 * 1000);
   </script>
