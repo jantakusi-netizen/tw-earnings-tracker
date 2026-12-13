@@ -240,6 +240,10 @@
         <div class="subtitle"><span class="live-dot"></span><span id="updatedAt">載入中...</span></div>
       </div>
       <div class="header-actions">
+        <div class="tabs" style="background:var(--card-2);padding:3px;border-radius:10px;border:1px solid var(--border);">
+          <button class="tab active" id="regionTwBtn" onclick="switchRegion('TW')" style="padding:6px 12px;border:none;">🇹🇼 台股</button>
+          <button class="tab" id="regionUsBtn" onclick="switchRegion('US')" style="padding:6px 12px;border:none;">🇺🇸 美股</button>
+        </div>
         <button class="btn-outline" id="browserAlertBtn" onclick="enableBrowserNotify()">🔔 開啟財報彈窗提醒</button>
         <button class="btn-outline" id="notifySettingsBtn" onclick="openNotifyModal()">Line / Discord 設定</button>
         <button class="btn" id="refreshBtn" onclick="loadData(true)">更新資料</button>
@@ -258,7 +262,7 @@
     </div>
 
     <!-- 大盤指數總覽 -->
-    <div class="section-title">🏛️ 台股大盤即時行情</div>
+    <div class="section-title" id="marketSectionTitle">🏛️ 台股大盤即時行情</div>
     <div class="market-grid" id="marketGrid">
       <div class="index-card main-index">
         <div class="index-name">發行量加權股價指數</div>
@@ -274,7 +278,7 @@
           <h3 class="chart-title" style="margin:0;">🕯️ 互動日 K 線圖 (<span id="tvCurrentLabel">加權指數 TAIEX</span>)</h3>
           <div id="klineOhlc" style="font-size:0.82rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;">移動滑鼠查看每日開/高/低/收與 MA5/MA20</div>
         </div>
-        <div class="quick-chips">
+        <div class="quick-chips" id="klineQuickChips">
           <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
           <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
           <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
@@ -324,7 +328,7 @@
 
     <!-- 篩選與表格 -->
     <div class="controls">
-      <div class="tabs">
+      <div class="tabs" id="mainTabs">
         <button class="tab" data-tab="watchlist" onclick="switchTab('watchlist')">⭐ 我的自選 (<span id="tabWatchCount">0</span>)</button>
         <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
         <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
@@ -403,8 +407,9 @@
 
   <script>
     const isStaticHost = !["localhost", "127.0.0.1"].includes(location.hostname);
-    let store = { marketIndices: [], announcements: [], history: [], financialsList: [] };
+    let store = { marketIndices: [], announcements: [], history: [], financialsList: [], usData: { indices: [], klines: {}, stocks: [], secFilings: [] } };
     let stockMap = new Map();
+    let currentRegion = "TW";
     let currentTab = "listed";
     let dailyChartInst = null;
     let epsChartInst = null;
@@ -500,7 +505,9 @@
 
     function renderMarketIndices() {
       const grid = document.getElementById("marketGrid");
-      const list = store.marketIndices || [];
+      const titleEl = document.getElementById("marketSectionTitle");
+      if (titleEl) titleEl.textContent = currentRegion === "US" ? "🇺🇸 美股大盤即時行情" : "🏛️ 台股大盤即時行情";
+      const list = currentRegion === "US" ? (store.usData?.indices || []) : (store.marketIndices || []);
       if (!list.length) {
         grid.innerHTML = `<div class="index-card main-index"><div class="index-name">大盤指數</div><div class="index-val">-</div><div class="index-chg">等待下次資料更新</div></div>`;
         return;
@@ -570,36 +577,115 @@
 
     function populateStockPicker() {
       stockMap = new Map();
-      for (const s of store.financialsList || []) {
-        stockMap.set(s.code, s);
-      }
+      for (const s of store.financialsList || []) stockMap.set(s.code, s);
+      for (const s of store.usData?.stocks || []) stockMap.set(s.code, s);
+      const list = currentRegion === "US" ? (store.usData?.stocks || []) : (store.financialsList || []);
       const dl = document.getElementById("stockDatalist");
-      dl.innerHTML = (store.financialsList || [])
+      dl.innerHTML = list
         .map((s) => `<option value="${escapeHtml(s.code)} ${escapeHtml(s.name)}"></option>`)
         .join("");
+      const input = document.getElementById("stockPickerInput");
+      if (input) {
+        input.placeholder = currentRegion === "US"
+          ? "選擇或輸入美股代號 (例: NVDA, AAPL, TSM, QQQ)..."
+          : "選擇或輸入個股代號/名稱 (例: 2330 或 台積電)...";
+      }
+    }
+
+    function switchRegion(region) {
+      currentRegion = region;
+      document.getElementById("regionTwBtn").classList.toggle("active", region === "TW");
+      document.getElementById("regionUsBtn").classList.toggle("active", region === "US");
+
+      const klineChips = document.getElementById("klineQuickChips");
+      const quickChips = document.getElementById("quickChipsArea");
+      const tabsEl = document.getElementById("mainTabs");
+      const marketSel = document.getElementById("marketFilter");
+      const alertBar = document.getElementById("earningsAlertBar");
+
+      if (region === "US") {
+        klineChips.innerHTML = `
+          <button class="chip" onclick="renderMainKline('^GSPC', 'S&P 500 (^GSPC)')">S&P 500</button>
+          <button class="chip" onclick="renderMainKline('^IXIC', 'NASDAQ (^IXIC)')">NASDAQ</button>
+          <button class="chip" onclick="renderMainKline('^SOX', '費城半導體 (^SOX)')">費半 SOX</button>
+          <button class="chip" onclick="renderMainKline('NVDA', 'NVDA 輝達')">NVDA</button>
+          <button class="chip" onclick="renderMainKline('AAPL', 'AAPL 蘋果')">AAPL</button>
+          <button class="chip" onclick="renderMainKline('TSM', 'TSM 台積電ADR')">TSM</button>
+          <button class="chip" onclick="renderMainKline('TSLA', 'TSLA 特斯拉')">TSLA</button>
+          <button class="chip" onclick="renderMainKline('QQQ', 'QQQ 那指100')">QQQ</button>`;
+        quickChips.innerHTML = `
+          <span style="color:var(--muted);font-size:0.82rem;">熱門美股：</span>
+          <button class="chip" onclick="openStockDetail('NVDA')">NVDA 輝達</button>
+          <button class="chip" onclick="openStockDetail('AAPL')">AAPL 蘋果</button>
+          <button class="chip" onclick="openStockDetail('MSFT')">MSFT 微軟</button>
+          <button class="chip" onclick="openStockDetail('TSM')">TSM 台積電ADR</button>
+          <button class="chip" onclick="openStockDetail('TSLA')">TSLA 特斯拉</button>
+          <button class="chip" onclick="openStockDetail('QQQ')">QQQ ETF</button>`;
+        tabsEl.innerHTML = `
+          <button class="tab" data-tab="watchlist" onclick="switchTab('watchlist')">⭐ 我的自選 (<span id="tabWatchCount">${watchlist.length}</span>)</button>
+          <button class="tab active" data-tab="usStocks" onclick="switchTab('usStocks')">🇺🇸 美股熱門個股</button>
+          <button class="tab" data-tab="usEtf" onclick="switchTab('usEtf')">🇺🇸 美股 ETF</button>
+          <button class="tab" data-tab="sec" onclick="switchTab('sec')">📄 SEC 10-Q 財報申報</button>`;
+        marketSel.style.display = "none";
+        alertBar.classList.remove("show");
+        currentTab = "usStocks";
+        renderMainKline("^GSPC", "S&P 500 (^GSPC)");
+      } else {
+        klineChips.innerHTML = `
+          <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
+          <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
+          <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
+          <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>
+          <button class="chip" onclick="renderMainKline('2308', '2308 台達電')">2308 台達電</button>
+          <button class="chip" onclick="renderMainKline('2881', '2881 富邦金')">2881 富邦金</button>`;
+        quickChips.innerHTML = `
+          <span style="color:var(--muted);font-size:0.82rem;">熱門個股：</span>
+          <button class="chip" onclick="openStockDetail('2330')">2330 台積電</button>
+          <button class="chip" onclick="openStockDetail('2317')">2317 鴻海</button>
+          <button class="chip" onclick="openStockDetail('2454')">2454 聯發科</button>
+          <button class="chip" onclick="openStockDetail('2308')">2308 台達電</button>
+          <button class="chip" onclick="openStockDetail('2881')">2881 富邦金</button>
+          <button class="chip" onclick="openStockDetail('2603')">2603 長榮</button>`;
+        tabsEl.innerHTML = `
+          <button class="tab" data-tab="watchlist" onclick="switchTab('watchlist')">⭐ 我的自選 (<span id="tabWatchCount">${watchlist.length}</span>)</button>
+          <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
+          <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
+          <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
+          <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告 (<span id="tabEarnCount">0</span>)</button>
+          <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>`;
+        marketSel.style.display = "inline-block";
+        currentTab = "listed";
+        updateTwTabCounts();
+        renderEarningsAlert();
+        renderMainKline("TAIEX", "加權指數 TAIEX");
+      }
+      renderMarketIndices();
+      populateStockPicker();
+      populateDates();
+      renderCharts();
+      render();
     }
 
     function pickStockFromInput() {
       const val = document.getElementById("stockPickerInput").value.trim();
       if (!val) return;
-      const code = val.split(/\s+/)[0];
-      if (stockMap.has(code)) {
+      const code = resolveStockCode(val) || val.split(/\s+/)[0].toUpperCase();
+      if (stockMap.has(code) || /^[A-Z.\-]{1,6}$/i.test(code)) {
         openStockDetail(code);
         return;
       }
-      const match = (store.financialsList || []).find(
-        (s) => s.code === val || (s.name && s.name.includes(val))
-      );
-      if (match) openStockDetail(match.code);
-      else alert(`找不到「${val}」，請輸入正確的上市櫃股票代號或名稱`);
+      alert(`找不到「${val}」，請輸入正確的台股或美股代號`);
     }
 
     function openStockDetail(code) {
-      const s = stockMap.get(code) || { code, name: "", market: "上市/上櫃", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+      const isUs = /^[A-Z.\-^]+$/i.test(code) && !/^\d/.test(code);
+      const s = stockMap.get(code) || { code, name: isUs ? code : "", market: isUs ? "美股" : "上市/上櫃", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
       const p = s.price || {};
       const chgNum = Number(p.change);
       const chgCls = chgNum > 0 ? "up" : chgNum < 0 ? "down" : "";
-      const volLots = p.volume ? Math.round(Number(p.volume) / 1000).toLocaleString("zh-TW") : "-";
+      const volText = p.volume
+        ? (isUs ? `${Number(p.volume).toLocaleString("en-US")} 股` : `${Math.round(Number(p.volume) / 1000).toLocaleString("zh-TW")} 張`)
+        : "-";
 
       const relatedNews = [
         ...(store.history || []),
@@ -634,11 +720,18 @@
             <div class="detail-value">${p.high || "-"} / ${p.low || "-"}</div>
           </div>
           <div class="detail-box">
-            <div class="detail-label">成交張數</div>
-            <div class="detail-value">${volLots} 張</div>
+            <div class="detail-label">${isUs ? "成交股數" : "成交張數"}</div>
+            <div class="detail-value">${volText}</div>
           </div>
         </div>
 
+        ${isUs ? `
+        <div class="ext-links">
+          <a class="btn-outline" href="https://finance.yahoo.com/quote/${encodeURIComponent(s.code)}" target="_blank">📈 Yahoo Finance</a>
+          <a class="btn-outline" href="https://www.sec.gov/edgar/searchedgar/companysearch" target="_blank">📄 SEC EDGAR 財報</a>
+          <a class="btn-outline" href="https://www.tradingview.com/symbols/${encodeURIComponent(s.code)}/" target="_blank">🕯️ TradingView</a>
+        </div>
+        ` : `
         <div class="detail-grid">
           <div class="detail-box">
             <div class="detail-label">最新季別</div>
@@ -663,6 +756,7 @@
           <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市走勢</a>
           <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo 財報</a>
         </div>
+        `}
 
         <div class="section-title">🕯️ 個股 K 線走勢</div>
         <div id="tvStockChart" style="height:320px;border-radius:10px;overflow:hidden;margin-bottom:16px;"></div>
@@ -793,7 +887,8 @@
 
     async function loadStockKlineInto(containerId, code, ohlcLabelId) {
       const el = document.getElementById(containerId);
-      const cached = (store.stockKlines || {})[code];
+      const isUs = /^[A-Z.\-^]+$/i.test(code) && !/^\d/.test(code);
+      const cached = isUs ? (store.usData?.klines || {})[code] : (store.stockKlines || {})[code];
       if (cached && cached.length) {
         drawCandlestickChart(containerId, cached, ohlcLabelId);
         return;
@@ -801,25 +896,33 @@
       if (el) el.innerHTML = `<div class="empty" style="padding:60px 16px;">正在載入 ${escapeHtml(code)} K 線資料...</div>`;
       if (!isStaticHost) {
         try {
-          const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}`);
+          const url = isUs ? `/api/us-kline?symbol=${encodeURIComponent(code)}` : `/api/kline?code=${encodeURIComponent(code)}`;
+          const res = await fetch(url);
           const json = await res.json();
           if (json.data && json.data.length) {
-            store.stockKlines = store.stockKlines || {};
-            store.stockKlines[code] = json.data;
+            if (isUs) {
+              store.usData = store.usData || { klines: {} };
+              store.usData.klines[code] = json.data;
+            } else {
+              store.stockKlines = store.stockKlines || {};
+              store.stockKlines[code] = json.data;
+            }
             drawCandlestickChart(containerId, json.data, ohlcLabelId);
             return;
           }
         } catch {}
       }
-      try {
-        const fmData = await fetchFinMindKline(code);
-        if (fmData.length) {
-          store.stockKlines = store.stockKlines || {};
-          store.stockKlines[code] = fmData;
-          drawCandlestickChart(containerId, fmData, ohlcLabelId);
-          return;
-        }
-      } catch {}
+      if (!isUs) {
+        try {
+          const fmData = await fetchFinMindKline(code);
+          if (fmData.length) {
+            store.stockKlines = store.stockKlines || {};
+            store.stockKlines[code] = fmData;
+            drawCandlestickChart(containerId, fmData, ohlcLabelId);
+            return;
+          }
+        } catch {}
+      }
       drawCandlestickChart(containerId, [], ohlcLabelId);
     }
 
@@ -939,6 +1042,69 @@
       const market = document.getElementById("marketFilter").value;
       const date = document.getElementById("dateFilter").value;
       const wrap = document.getElementById("tableWrap");
+
+      if (currentTab === "usStocks" || currentTab === "usEtf") {
+        const targetCat = currentTab === "usStocks" ? "美股" : "美股ETF";
+        const rows = (store.usData?.stocks || []).filter((r) => {
+          if (r.category !== targetCat) return false;
+          if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!rows.length) {
+          wrap.innerHTML = `<div class="empty">找不到符合條件的${targetCat}資料</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>自選</th><th>分類</th><th>代號 / 名稱（點擊看詳情與 K 線）</th><th>收盤價 (USD)</th><th>漲跌</th><th>漲跌幅</th><th>成交股數</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => {
+                const p = r.price || {};
+                const chg = Number(p.change);
+                const cls = chg > 0 ? "up" : chg < 0 ? "down" : "";
+                const star = isWatched(r.code) ? "★" : "☆";
+                return `
+                  <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                    <td onclick="toggleWatch('${escapeHtml(r.code)}', event)" style="font-size:1.1rem;color:var(--amber);text-align:center;">${star}</td>
+                    <td><span class="badge badge-l">${r.category}</span></td>
+                    <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
+                    <td class="num ${cls}"><strong>$${p.close || "-"}</strong></td>
+                    <td class="num ${cls}">${chg > 0 ? "+" + p.change : p.change}</td>
+                    <td class="num ${cls}">${p.pct > 0 ? "+" + p.pct : p.pct}%</td>
+                    <td class="num">${p.volume ? Number(p.volume).toLocaleString("en-US") : "-"}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+        return;
+      }
+
+      if (currentTab === "sec") {
+        const rows = (store.usData?.secFilings || []).filter((f) =>
+          !q || f.title.toLowerCase().includes(q)
+        );
+        if (!rows.length) {
+          wrap.innerHTML = `<div class="empty">暫無 SEC 10-Q 最新申報資料</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead><tr><th>申報日期</th><th>SEC 10-Q 季報申報公司與標題</th><th>原文</th></tr></thead>
+            <tbody>
+              ${rows.map((f) => `
+                <tr>
+                  <td class="num">${escapeHtml(f.date)}</td>
+                  <td><strong>${escapeHtml(f.title)}</strong></td>
+                  <td><a href="${escapeHtml(f.link)}" target="_blank">查看 SEC 文件</a></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>`;
+        return;
+      }
 
       if (currentTab === "watchlist" || currentTab === "listed" || currentTab === "otc" || currentTab === "etf") {
         let rows = [];
@@ -1123,6 +1289,24 @@
       }
     }
 
+    function updateTwTabCounts() {
+      let cL = 0, cO = 0, cE = 0;
+      for (const r of store.financialsList || []) {
+        const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
+        if (cat === "ETF") cE++;
+        else if (cat === "上櫃") cO++;
+        else cL++;
+      }
+      const elL = document.getElementById("tabListedCount");
+      const elO = document.getElementById("tabOtcCount");
+      const elE = document.getElementById("tabEtfCount");
+      const elEarn = document.getElementById("tabEarnCount");
+      if (elL) elL.textContent = cL;
+      if (elO) elO.textContent = cO;
+      if (elE) elE.textContent = cE;
+      if (elEarn) elEarn.textContent = (store.history || []).length;
+    }
+
     async function loadData(force = false) {
       const btn = document.getElementById("refreshBtn");
       const banner = document.getElementById("errorBanner");
@@ -1141,20 +1325,11 @@
           banner.style.display = "block";
         }
         renderMarketIndices();
-        renderMainKline("TAIEX", "加權指數 TAIEX");
-        renderEarningsAlert();
+        renderMainKline(currentRegion === "US" ? "^GSPC" : "TAIEX", currentRegion === "US" ? "S&P 500 (^GSPC)" : "加權指數 TAIEX");
+        if (currentRegion === "TW") renderEarningsAlert();
         populateStockPicker();
         renderWatchQuickBar();
-        let cL = 0, cO = 0, cE = 0;
-        for (const r of store.financialsList || []) {
-          const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
-          if (cat === "ETF") cE++;
-          else if (cat === "上櫃") cO++;
-          else cL++;
-        }
-        document.getElementById("tabListedCount").textContent = cL;
-        document.getElementById("tabOtcCount").textContent = cO;
-        document.getElementById("tabEtfCount").textContent = cE;
+        if (currentRegion === "TW") updateTwTabCounts();
         populateDates();
         renderCharts();
         render();

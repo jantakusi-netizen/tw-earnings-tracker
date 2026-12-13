@@ -133,6 +133,140 @@ async function fetchStockKline(code) {
   return Array.from(map.values()).sort((a, b) => a.time.localeCompare(b.time));
 }
 
+async function fetchYahooChart(symbol, range = "4mo") {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`;
+  const json = await fetchJson(url);
+  const res = json?.chart?.result?.[0];
+  if (!res) return null;
+  const meta = res.meta || {};
+  const ts = res.timestamp || [];
+  const q = res.indicators?.quote?.[0] || {};
+  const kline = [];
+  for (let i = 0; i < ts.length; i++) {
+    const o = q.open?.[i], h = q.high?.[i], l = q.low?.[i], c = q.close?.[i], v = q.volume?.[i];
+    if (o != null && h != null && l != null && c != null) {
+      const time = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+      kline.push({
+        time,
+        open: Number(o.toFixed(2)),
+        high: Number(h.toFixed(2)),
+        low: Number(l.toFixed(2)),
+        close: Number(c.toFixed(2)),
+        volume: v ? Math.round(v) : 0,
+      });
+    }
+  }
+  const last = kline[kline.length - 1] || {};
+  const prevClose = meta.chartPreviousClose || (kline.length > 1 ? kline[kline.length - 2].close : last.close) || 0;
+  const price = meta.regularMarketPrice || last.close || 0;
+  const change = prevClose ? Number((price - prevClose).toFixed(2)) : 0;
+  const pct = prevClose ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
+  return { price: Number(price.toFixed(2)), change, pct, kline, last };
+}
+
+async function fetchSecFilings() {
+  const url = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=10-Q&company=&dateb=&owner=include&start=0&count=25&output=atom";
+  const res = await fetch(url, {
+    headers: { "User-Agent": "TwEarningsTracker/1.0 (github-pages-demo)" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) return [];
+  const xml = await res.text();
+  const entries = [];
+  const matches = xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g);
+  for (const m of matches) {
+    const block = m[1];
+    const title = (block.match(/<title[^>]*>([\s\S]*?)<\/title>/)?.[1] || "").replace(/&amp;/g, "&").trim();
+    const link = block.match(/<link[^>]*href="([^"]+)"/)?.[1] || "";
+    const updated = (block.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || "").slice(0, 10);
+    if (title) entries.push({ title, link, date: updated });
+  }
+  return entries;
+}
+
+async function fetchUsMarketData() {
+  const indexDefs = [
+    { symbol: "^GSPC", name: "S&P 500 標普500" },
+    { symbol: "^IXIC", name: "NASDAQ 那斯達克" },
+    { symbol: "^DJI", name: "Dow Jones 道瓊工業" },
+    { symbol: "^SOX", name: "費城半導體 SOX" },
+    { symbol: "^VIX", name: "VIX 恐慌指數" },
+  ];
+  const stockDefs = [
+    { symbol: "NVDA", name: "NVIDIA 輝達", category: "美股" },
+    { symbol: "AAPL", name: "Apple 蘋果", category: "美股" },
+    { symbol: "MSFT", name: "Microsoft 微軟", category: "美股" },
+    { symbol: "GOOGL", name: "Alphabet (Google)", category: "美股" },
+    { symbol: "AMZN", name: "Amazon 亞馬遜", category: "美股" },
+    { symbol: "META", name: "Meta Platforms", category: "美股" },
+    { symbol: "TSLA", name: "Tesla 特斯拉", category: "美股" },
+    { symbol: "TSM", name: "TSMC ADR 台積電", category: "美股" },
+    { symbol: "AMD", name: "AMD 超微", category: "美股" },
+    { symbol: "AVGO", name: "Broadcom 博通", category: "美股" },
+    { symbol: "MU", name: "Micron 美光", category: "美股" },
+    { symbol: "PLTR", name: "Palantir", category: "美股" },
+    { symbol: "INTC", name: "Intel 英特爾", category: "美股" },
+    { symbol: "NFLX", name: "Netflix 網飛", category: "美股" },
+    { symbol: "SPY", name: "SPDR S&P 500 ETF", category: "美股ETF" },
+    { symbol: "QQQ", name: "Invesco QQQ (那指100)", category: "美股ETF" },
+    { symbol: "SOXX", name: "iShares 費半 ETF", category: "美股ETF" },
+    { symbol: "SMH", name: "VanEck 半導體 ETF", category: "美股ETF" },
+  ];
+
+  const indices = [];
+  const klines = {};
+  const stocks = [];
+
+  const idxRes = await Promise.allSettled(indexDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol) })));
+  for (const r of idxRes) {
+    if (r.status === "fulfilled" && r.value.data) {
+      const { d, data } = r.value;
+      indices.push({
+        symbol: d.symbol,
+        name: d.name,
+        close: data.price,
+        dir: data.change >= 0 ? "+" : "-",
+        points: `${data.change >= 0 ? "+" : ""}${data.change}`,
+        pct: data.pct,
+      });
+      if (d.symbol === "^GSPC") klines["^GSPC"] = data.kline;
+      if (d.symbol === "^IXIC") klines["^IXIC"] = data.kline;
+      if (d.symbol === "^SOX") klines["^SOX"] = data.kline;
+    }
+  }
+
+  const stkRes = await Promise.allSettled(stockDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol) })));
+  for (const r of stkRes) {
+    if (r.status === "fulfilled" && r.value.data) {
+      const { d, data } = r.value;
+      klines[d.symbol] = data.kline;
+      stocks.push({
+        code: d.symbol,
+        name: d.name,
+        market: "美股",
+        category: d.category,
+        price: {
+          date: data.last?.time || "",
+          open: data.last?.open || "-",
+          high: data.last?.high || "-",
+          low: data.last?.low || "-",
+          close: data.price,
+          change: data.change,
+          pct: data.pct,
+          volume: data.last?.volume || 0,
+        },
+      });
+    }
+  }
+
+  let secFilings = [];
+  try {
+    secFilings = await fetchSecFilings();
+  } catch {}
+
+  return { indices, klines, stocks, secFilings };
+}
+
 function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收/.test(title);
 }
@@ -315,6 +449,8 @@ async function main() {
     if (k.length) stockKlines[code] = k;
   }
 
+  const usData = await fetchUsMarketData();
+
   // 2. Fetch latest announcements
   const announcements = [];
   const newsResults = await Promise.allSettled(
@@ -376,6 +512,7 @@ async function main() {
     marketIndices,
     taiexKline,
     stockKlines,
+    usData,
     announcements,
     history,
     financialsList: Object.values(financials),
