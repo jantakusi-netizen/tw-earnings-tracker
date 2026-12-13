@@ -272,19 +272,35 @@
     </div>
 
     <!-- 大盤即時 K 線圖 -->
-    <div class="chart-card" style="margin-bottom:18px;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+    <div class="chart-card" style="margin-bottom:18px;border-top:2px solid var(--accent);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
         <div>
-          <h3 class="chart-title" style="margin:0;">🕯️ 互動日 K 線圖 (<span id="tvCurrentLabel">加權指數 TAIEX</span>)</h3>
-          <div id="klineOhlc" style="font-size:0.82rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;">移動滑鼠查看每日開/高/低/收與 MA5/MA20</div>
+          <h3 class="chart-title" style="margin:0;">🕯️ 互動 K 線圖 (<span id="tvCurrentLabel">加權指數 TAIEX</span>)</h3>
+          <div id="klineOhlc" style="font-size:0.82rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;">移動滑鼠查看每日開/高/低/收、成交量與 MA5/MA20</div>
         </div>
-        <div class="quick-chips" id="klineQuickChips">
-          <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
-          <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
-          <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
-          <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>
-          <button class="chip" onclick="renderMainKline('2308', '2308 台達電')">2308 台達電</button>
-          <button class="chip" onclick="renderMainKline('2881', '2881 富邦金')">2881 富邦金</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="klineSelect" onchange="onKlineSelectChange()" style="padding:6px 10px;font-size:0.84rem;">
+            <option value="TAIEX">加權指數 (TAIEX)</option>
+            <option value="0050">0050 元大台灣50</option>
+            <option value="0056">0056 元大高股息</option>
+            <option value="2330">2330 台積電</option>
+            <option value="2317">2317 鴻海</option>
+            <option value="2454">2454 聯發科</option>
+            <option value="2308">2308 台達電</option>
+            <option value="2881">2881 富邦金</option>
+            <option value="2603">2603 長榮</option>
+          </select>
+          <div class="tabs" style="background:var(--card-2);padding:2px;border-radius:8px;border:1px solid var(--border);">
+            <button class="tab active" id="tfBtnD" onclick="setKlineTf('D')" style="padding:4px 10px;font-size:0.8rem;border:none;">日K</button>
+            <button class="tab" id="tfBtnW" onclick="setKlineTf('W')" style="padding:4px 10px;font-size:0.8rem;border:none;">週K</button>
+            <button class="tab" id="tfBtnM" onclick="setKlineTf('M')" style="padding:4px 10px;font-size:0.8rem;border:none;">月K</button>
+          </div>
+          <div class="quick-chips" id="klineQuickChips">
+            <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
+            <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
+            <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
+            <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>
+          </div>
         </div>
       </div>
       <div id="tvMainChart" style="height:400px;border-radius:10px;overflow:hidden;"></div>
@@ -517,11 +533,17 @@
         const isDown = idx.dir === "-" || Number(idx.pct) < 0;
         const cls = isUp ? "up" : isDown ? "down" : "";
         const arrow = isUp ? "▲" : isDown ? "▼" : "－";
+        const pctNum = Number(idx.pct);
+        const pctSign = !Number.isNaN(pctNum) && pctNum > 0 ? "+" : "";
+        const pillBg = isUp ? "rgba(255, 77, 109, 0.2)" : isDown ? "rgba(0, 230, 118, 0.2)" : "rgba(148, 163, 184, 0.15)";
         return `
           <div class="index-card ${i === 0 ? "main-index" : ""}">
-            <div class="index-name">${escapeHtml(idx.name)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div class="index-name">${escapeHtml(idx.name)}</div>
+              <span class="${cls}" style="background:${pillBg};padding:2px 8px;border-radius:999px;font-size:0.82rem;font-weight:800;">${arrow} ${pctSign}${escapeHtml(idx.pct)}%</span>
+            </div>
             <div class="index-val ${cls}">${formatNum(idx.close)}</div>
-            <div class="index-chg ${cls}">${arrow} ${escapeHtml(idx.points)} (${escapeHtml(idx.pct)}%)</div>
+            <div class="index-chg ${cls}">${arrow} ${escapeHtml(idx.points)} 點</div>
           </div>`;
       }).join("");
     }
@@ -603,16 +625,26 @@
       const marketSel = document.getElementById("marketFilter");
       const alertBar = document.getElementById("earningsAlertBar");
 
+      const klineSelect = document.getElementById("klineSelect");
       if (region === "US") {
+        if (klineSelect) {
+          klineSelect.innerHTML = `
+            <option value="^GSPC">S&P 500 (^GSPC)</option>
+            <option value="^IXIC">NASDAQ (^IXIC)</option>
+            <option value="^SOX">費城半導體 (^SOX)</option>
+            <option value="NVDA">NVDA 輝達</option>
+            <option value="AAPL">AAPL 蘋果</option>
+            <option value="MSFT">MSFT 微軟</option>
+            <option value="TSM">TSM 台積電ADR</option>
+            <option value="TSLA">TSLA 特斯拉</option>
+            <option value="QQQ">QQQ 那指100 ETF</option>
+            <option value="SPY">SPY 標普500 ETF</option>`;
+        }
         klineChips.innerHTML = `
           <button class="chip" onclick="renderMainKline('^GSPC', 'S&P 500 (^GSPC)')">S&P 500</button>
           <button class="chip" onclick="renderMainKline('^IXIC', 'NASDAQ (^IXIC)')">NASDAQ</button>
           <button class="chip" onclick="renderMainKline('^SOX', '費城半導體 (^SOX)')">費半 SOX</button>
-          <button class="chip" onclick="renderMainKline('NVDA', 'NVDA 輝達')">NVDA</button>
-          <button class="chip" onclick="renderMainKline('AAPL', 'AAPL 蘋果')">AAPL</button>
-          <button class="chip" onclick="renderMainKline('TSM', 'TSM 台積電ADR')">TSM</button>
-          <button class="chip" onclick="renderMainKline('TSLA', 'TSLA 特斯拉')">TSLA</button>
-          <button class="chip" onclick="renderMainKline('QQQ', 'QQQ 那指100')">QQQ</button>`;
+          <button class="chip" onclick="renderMainKline('NVDA', 'NVDA 輝達')">NVDA</button>`;
         quickChips.innerHTML = `
           <span style="color:var(--muted);font-size:0.82rem;">熱門美股：</span>
           <button class="chip" onclick="openStockDetail('NVDA')">NVDA 輝達</button>
@@ -631,13 +663,23 @@
         currentTab = "usStocks";
         renderMainKline("^GSPC", "S&P 500 (^GSPC)");
       } else {
+        if (klineSelect) {
+          klineSelect.innerHTML = `
+            <option value="TAIEX">加權指數 (TAIEX)</option>
+            <option value="0050">0050 元大台灣50</option>
+            <option value="0056">0056 元大高股息</option>
+            <option value="2330">2330 台積電</option>
+            <option value="2317">2317 鴻海</option>
+            <option value="2454">2454 聯發科</option>
+            <option value="2308">2308 台達電</option>
+            <option value="2881">2881 富邦金</option>
+            <option value="2603">2603 長榮</option>`;
+        }
         klineChips.innerHTML = `
           <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
           <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
           <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
-          <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>
-          <button class="chip" onclick="renderMainKline('2308', '2308 台達電')">2308 台達電</button>
-          <button class="chip" onclick="renderMainKline('2881', '2881 富邦金')">2881 富邦金</button>`;
+          <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>`;
         quickChips.innerHTML = `
           <span style="color:var(--muted);font-size:0.82rem;">熱門個股：</span>
           <button class="chip" onclick="openStockDetail('2330')">2330 台積電</button>
@@ -885,12 +927,12 @@
       return [];
     }
 
-    async function loadStockKlineInto(containerId, code, ohlcLabelId) {
+    async function loadStockKlineInto(containerId, code, ohlcLabelId, tf = "D") {
       const el = document.getElementById(containerId);
       const isUs = /^[A-Z.\-^]+$/i.test(code) && !/^\d/.test(code);
       const cached = isUs ? (store.usData?.klines || {})[code] : (store.stockKlines || {})[code];
       if (cached && cached.length) {
-        drawCandlestickChart(containerId, cached, ohlcLabelId);
+        drawCandlestickChart(containerId, aggregateKline(cached, tf), ohlcLabelId);
         return;
       }
       if (el) el.innerHTML = `<div class="empty" style="padding:60px 16px;">正在載入 ${escapeHtml(code)} K 線資料...</div>`;
@@ -907,7 +949,7 @@
               store.stockKlines = store.stockKlines || {};
               store.stockKlines[code] = json.data;
             }
-            drawCandlestickChart(containerId, json.data, ohlcLabelId);
+            drawCandlestickChart(containerId, aggregateKline(json.data, tf), ohlcLabelId);
             return;
           }
         } catch {}
@@ -918,7 +960,7 @@
           if (fmData.length) {
             store.stockKlines = store.stockKlines || {};
             store.stockKlines[code] = fmData;
-            drawCandlestickChart(containerId, fmData, ohlcLabelId);
+            drawCandlestickChart(containerId, aggregateKline(fmData, tf), ohlcLabelId);
             return;
           }
         } catch {}
@@ -926,13 +968,62 @@
       drawCandlestickChart(containerId, [], ohlcLabelId);
     }
 
+    let currentKlineTf = "D";
+    let currentMainSymbol = "TAIEX";
+    let currentMainLabel = "加權指數 TAIEX";
+
+    function aggregateKline(data, tf) {
+      if (!data || !data.length || tf === "D") return data || [];
+      const groups = new Map();
+      for (const bar of data) {
+        let key = bar.time.slice(0, 7); // Monthly YYYY-MM
+        if (tf === "W") {
+          const d = new Date(bar.time + "T00:00:00");
+          const day = d.getDay() || 7;
+          d.setDate(d.getDate() - day + 1);
+          key = d.toISOString().slice(0, 10);
+        }
+        if (!groups.has(key)) {
+          groups.set(key, { time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume || 0 });
+        } else {
+          const g = groups.get(key);
+          g.time = bar.time;
+          g.high = Math.max(g.high, bar.high);
+          g.low = Math.min(g.low, bar.low);
+          g.close = bar.close;
+          g.volume += (bar.volume || 0);
+        }
+      }
+      return Array.from(groups.values());
+    }
+
+    function setKlineTf(tf) {
+      currentKlineTf = tf;
+      ["D", "W", "M"].forEach((k) => {
+        const b = document.getElementById("tfBtn" + k);
+        if (b) b.classList.toggle("active", k === tf);
+      });
+      renderMainKline(currentMainSymbol, currentMainLabel);
+    }
+
+    function onKlineSelectChange() {
+      const sel = document.getElementById("klineSelect");
+      if (!sel) return;
+      const opt = sel.options[sel.selectedIndex];
+      renderMainKline(sel.value, opt ? opt.textContent : sel.value);
+    }
+
     async function renderMainKline(code, label) {
-      document.getElementById("tvCurrentLabel").textContent = label || code;
+      currentMainSymbol = code;
+      currentMainLabel = label || code;
+      const sel = document.getElementById("klineSelect");
+      if (sel && [...sel.options].some((o) => o.value === code)) sel.value = code;
+      document.getElementById("tvCurrentLabel").textContent = currentMainLabel;
       if (code === "TAIEX") {
-        drawCandlestickChart("tvMainChart", store.taiexKline || [], "klineOhlc");
+        drawCandlestickChart("tvMainChart", aggregateKline(store.taiexKline || [], currentKlineTf), "klineOhlc");
         return;
       }
-      await loadStockKlineInto("tvMainChart", code, "klineOhlc");
+      await loadStockKlineInto("tvMainChart", code, "klineOhlc", currentKlineTf);
     }
 
     function closeStockModal() {
