@@ -287,7 +287,9 @@
     <!-- 篩選與表格 -->
     <div class="controls">
       <div class="tabs">
-        <button class="tab active" data-tab="financials" onclick="switchTab('financials')">個股行情與季報總表</button>
+        <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
+        <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
+        <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
         <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告 (<span id="tabEarnCount">0</span>)</button>
         <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>
       </div>
@@ -364,7 +366,7 @@
     const isStaticHost = !["localhost", "127.0.0.1"].includes(location.hostname);
     let store = { marketIndices: [], announcements: [], history: [], financialsList: [] };
     let stockMap = new Map();
-    let currentTab = "financials";
+    let currentTab = "listed";
     let dailyChartInst = null;
     let epsChartInst = null;
     let lastSeenEarnIds = new Set(JSON.parse(localStorage.getItem("seenEarnIds") || "[]"));
@@ -747,7 +749,7 @@
       sel.innerHTML = `<option value="ALL">全部日期 (${dates.length} 天)</option>` +
         dates.map((d) => `<option value="${d}">${formatDate(d)}</option>`).join("");
       if (dates.includes(prev)) sel.value = prev;
-      sel.style.display = currentTab === "financials" ? "none" : "inline-block";
+      sel.style.display = (currentTab === "earnings" || currentTab === "allNews") ? "inline-block" : "none";
     }
 
     function switchTab(tab) {
@@ -763,15 +765,46 @@
       const date = document.getElementById("dateFilter").value;
       const wrap = document.getElementById("tableWrap");
 
-      if (currentTab === "financials") {
+      if (currentTab === "listed" || currentTab === "otc" || currentTab === "etf") {
+        const targetCat = currentTab === "listed" ? "上市" : currentTab === "otc" ? "上櫃" : "ETF";
         const rows = (store.financialsList || []).filter((r) => {
+          const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
+          if (cat !== targetCat) return false;
           if (market !== "ALL" && r.market !== market) return false;
           if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
           return true;
-        }).slice(0, 200);
+        }).slice(0, 250);
 
         if (!rows.length) {
-          wrap.innerHTML = `<div class="empty">找不到符合條件的個股資料</div>`;
+          wrap.innerHTML = `<div class="empty">找不到符合條件的 ${targetCat} 資料</div>`;
+          return;
+        }
+        if (currentTab === "etf") {
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>市場</th><th>ETF（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>最高 / 最低</th><th>成交張數</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((r) => {
+                  const p = r.price || {};
+                  const chg = Number(p.change);
+                  const cls = chg > 0 ? "up" : chg < 0 ? "down" : "";
+                  const vol = p.volume ? Math.round(Number(p.volume) / 1000).toLocaleString("zh-TW") + " 張" : "-";
+                  return `
+                    <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                      <td><span class="badge badge-earn">ETF (${r.market})</span></td>
+                      <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
+                      <td class="num ${cls}"><strong>${p.close || "-"}</strong></td>
+                      <td class="num ${cls}">${p.change ? (chg > 0 ? "+" + p.change : p.change) : "-"}</td>
+                      <td class="num">${p.high || "-"} / ${p.low || "-"}</td>
+                      <td class="num">${vol}</td>
+                    </tr>`;
+                }).join("")}
+              </tbody>
+            </table>`;
           return;
         }
         wrap.innerHTML = `
@@ -918,6 +951,16 @@
         renderMainKline("TAIEX", "加權指數 TAIEX");
         renderEarningsAlert();
         populateStockPicker();
+        let cL = 0, cO = 0, cE = 0;
+        for (const r of store.financialsList || []) {
+          const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
+          if (cat === "ETF") cE++;
+          else if (cat === "上櫃") cO++;
+          else cL++;
+        }
+        document.getElementById("tabListedCount").textContent = cL;
+        document.getElementById("tabOtcCount").textContent = cO;
+        document.getElementById("tabEtfCount").textContent = cE;
         populateDates();
         renderCharts();
         render();

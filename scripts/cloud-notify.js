@@ -28,6 +28,7 @@ const NEWS_ENDPOINTS = [
 const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
 const MI_INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX";
 const STOCK_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL";
+const TPEX_QUOTES_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes";
 
 function pick(row, keys, fallback = "") {
   for (const k of keys) {
@@ -266,6 +267,34 @@ async function main() {
     }
   } catch (e) {
     errors.push(e.message);
+  }
+
+  try {
+    const tpexRows = await fetchJson(TPEX_QUOTES_URL);
+    if (Array.isArray(tpexRows)) {
+      for (const p of tpexRows) {
+        const code = pick(p, ["SecuritiesCompanyCode"], "");
+        if (!code) continue;
+        if (!financials[code]) {
+          financials[code] = { code, name: pick(p, ["CompanyName"], ""), market: "上櫃", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+        }
+        financials[code].price = {
+          date: pick(p, ["Date"], ""),
+          open: pick(p, ["Open"], ""),
+          high: pick(p, ["High"], ""),
+          low: pick(p, ["Low"], ""),
+          close: pick(p, ["Close"], ""),
+          change: pick(p, ["Change"], ""),
+          volume: pick(p, ["TradingShares"], ""),
+        };
+      }
+    }
+  } catch (e) {
+    errors.push(e.message);
+  }
+
+  for (const item of Object.values(financials)) {
+    item.category = /^00\d+/.test(item.code) ? "ETF" : (item.market || "上市");
   }
 
   const taiexKline = await fetchTaiexKline();
