@@ -452,9 +452,11 @@ function buildNotificationText(data, cfg, isTest = false) {
   const latestItems = latestDate ? items.filter((x) => x.date === latestDate) : [];
   const sample = latestItems.slice(0, 10);
 
+  const DASHBOARD_URL = "https://jantakusi-netizen.github.io/tw-earnings-tracker/";
+
   if (sample.length === 0) {
     return isTest
-      ? "📊 【台股財報追蹤測試通知】\n目前最新清單中沒有符合條件的財報公告（非財報季或假日屬正常現象），連線設定正常！"
+      ? `📊 【台股財報追蹤測試通知】\n目前最新清單中沒有符合條件的財報公告（非財報季或假日屬正常現象），連線設定正常！\n\n🌐 雲端看板：\n${DASHBOARD_URL}`
       : null;
   }
 
@@ -463,11 +465,12 @@ function buildNotificationText(data, cfg, isTest = false) {
     : `📊 【台股每日財報通知】${latestDate} 共 ${latestItems.length} 筆公告`;
 
   const lines = sample.map(
-    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}`
+    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}`
   );
   if (latestItems.length > sample.length) {
     lines.push(`...還有 ${latestItems.length - sample.length} 筆，請至儀表板查看完整清單。`);
   }
+  lines.push(`\n🌐 完整大盤與財報看板：\n${DASHBOARD_URL}`);
   return `${header}\n\n${lines.join("\n")}`;
 }
 

@@ -1333,6 +1333,11 @@
         populateDates();
         renderCharts();
         render();
+        const urlStock = new URLSearchParams(location.search).get("stock");
+        if (urlStock && !window.__openedUrlStock) {
+          window.__openedUrlStock = true;
+          openStockDetail(urlStock.trim().toUpperCase());
+        }
       } catch (err) {
         banner.textContent = `資料載入失敗：${err.message}`;
         banner.style.display = "block";

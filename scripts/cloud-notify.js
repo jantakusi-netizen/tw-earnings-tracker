@@ -301,13 +301,16 @@ async function sendLine(token, toId, text) {
   if (!res.ok) throw new Error(`LINE HTTP ${res.status}: ${await res.text()}`);
 }
 
+const DASHBOARD_URL = "https://jantakusi-netizen.github.io/tw-earnings-tracker/";
+
 function formatMessage(items, header) {
-  const lines = items.slice(0, 12).map(
-    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}\n  https://mops.twse.com.tw/mops/web/t05st01?co_id=${m.code}`
+  const lines = items.slice(0, 10).map(
+    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}\n  📄 MOPS原文: https://mops.twse.com.tw/mops/web/t05st01?co_id=${m.code}`
   );
-  if (items.length > 12) {
-    lines.push(`\n...本次還有 ${items.length - 12} 筆公告。`);
+  if (items.length > 10) {
+    lines.push(`\n...本次還有 ${items.length - 10} 筆公告。`);
   }
+  lines.push(`\n🌐 完整大盤與財報看板：\n${DASHBOARD_URL}`);
   return `${header}\n\n${lines.join("\n")}`;
 }
 
@@ -530,7 +533,7 @@ async function main() {
 
   if (newItems.length === 0) {
     if (isManual) {
-      const testMsg = "📊 【雲端排程測試通知】GitHub Actions 連線正常！目前沒有未通知的新財報公告。";
+      const testMsg = `📊 【雲端排程測試通知】GitHub Actions 連線正常！目前沒有未通知的新財報公告。\n\n🌐 即時看板：\n${DASHBOARD_URL}`;
       if (discordUrl) await sendDiscord(discordUrl, testMsg);
       if (lineToken) await sendLine(lineToken, lineToId, testMsg);
       console.log("Sent manual test message.");
