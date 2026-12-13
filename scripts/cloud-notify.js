@@ -55,6 +55,72 @@ function readJsonSafe(file, fallback) {
   return fallback;
 }
 
+function rocDateToIso(rocStr) {
+  const parts = String(rocStr || "").trim().split("/");
+  if (parts.length !== 3) return null;
+  const y = Number(parts[0]) + 1911;
+  return `${y}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+}
+
+function toNum(v) {
+  const n = Number(String(v || "").replace(/,/g, ""));
+  return Number.isNaN(n) ? null : n;
+}
+
+function getRecentMonthDates(count = 4) {
+  const dates = [];
+  const now = new Date();
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    dates.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}01`);
+  }
+  return dates;
+}
+
+async function fetchTaiexKline() {
+  const map = new Map();
+  for (const d of getRecentMonthDates(4)) {
+    try {
+      const json = await fetchJson(`https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=json&date=${d}`);
+      if (json && Array.isArray(json.data)) {
+        for (const row of json.data) {
+          const time = rocDateToIso(row[0]);
+          const open = toNum(row[1]);
+          const high = toNum(row[2]);
+          const low = toNum(row[3]);
+          const close = toNum(row[4]);
+          if (time && open && high && low && close) {
+            map.set(time, { time, open, high, low, close });
+          }
+        }
+      }
+    } catch {}
+  }
+  return Array.from(map.values()).sort((a, b) => a.time.localeCompare(b.time));
+}
+
+async function fetchStockKline(code) {
+  const map = new Map();
+  for (const d of getRecentMonthDates(3)) {
+    try {
+      const json = await fetchJson(`https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=${d}&stockNo=${encodeURIComponent(code)}`);
+      if (json && Array.isArray(json.data)) {
+        for (const row of json.data) {
+          const time = rocDateToIso(row[0]);
+          const open = toNum(row[3]);
+          const high = toNum(row[4]);
+          const low = toNum(row[5]);
+          const close = toNum(row[6]);
+          if (time && open && high && low && close) {
+            map.set(time, { time, open, high, low, close });
+          }
+        }
+      }
+    } catch {}
+  }
+  return Array.from(map.values()).sort((a, b) => a.time.localeCompare(b.time));
+}
+
 function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收/.test(title);
 }
@@ -202,6 +268,13 @@ async function main() {
     errors.push(e.message);
   }
 
+  const taiexKline = await fetchTaiexKline();
+  const stockKlines = {};
+  for (const code of ["2330", "2317", "2454", "2308", "2881", "2603"]) {
+    const k = await fetchStockKline(code);
+    if (k.length) stockKlines[code] = k;
+  }
+
   // 2. Fetch latest announcements
   const announcements = [];
   const newsResults = await Promise.allSettled(
@@ -261,6 +334,8 @@ async function main() {
     updatedAt: new Date().toISOString(),
     errors,
     marketIndices,
+    taiexKline,
+    stockKlines,
     announcements,
     history,
     financialsList: Object.values(financials),

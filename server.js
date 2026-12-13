@@ -75,6 +75,61 @@ function saveConfig(cfg) {
   return merged;
 }
 
+function rocDateToIso(rocStr) {
+  const parts = String(rocStr || "").trim().split("/");
+  if (parts.length !== 3) return null;
+  return `${Number(parts[0]) + 1911}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+}
+
+function toNum(v) {
+  const n = Number(String(v || "").replace(/,/g, ""));
+  return Number.isNaN(n) ? null : n;
+}
+
+function getRecentMonthDates(count = 4) {
+  const dates = [];
+  const now = new Date();
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    dates.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}01`);
+  }
+  return dates;
+}
+
+async function fetchTaiexKline() {
+  const map = new Map();
+  for (const d of getRecentMonthDates(4)) {
+    try {
+      const json = await fetchJson(`https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=json&date=${d}`);
+      if (json && Array.isArray(json.data)) {
+        for (const row of json.data) {
+          const time = rocDateToIso(row[0]);
+          const open = toNum(row[1]), high = toNum(row[2]), low = toNum(row[3]), close = toNum(row[4]);
+          if (time && open && high && low && close) map.set(time, { time, open, high, low, close });
+        }
+      }
+    } catch {}
+  }
+  return Array.from(map.values()).sort((a, b) => a.time.localeCompare(b.time));
+}
+
+async function fetchStockKline(code) {
+  const map = new Map();
+  for (const d of getRecentMonthDates(3)) {
+    try {
+      const json = await fetchJson(`https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date=${d}&stockNo=${encodeURIComponent(code)}`);
+      if (json && Array.isArray(json.data)) {
+        for (const row of json.data) {
+          const time = rocDateToIso(row[0]);
+          const open = toNum(row[3]), high = toNum(row[4]), low = toNum(row[5]), close = toNum(row[6]);
+          if (time && open && high && low && close) map.set(time, { time, open, high, low, close });
+        }
+      }
+    } catch {}
+  }
+  return Array.from(map.values()).sort((a, b) => a.time.localeCompare(b.time));
+}
+
 function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收/.test(title);
 }
@@ -171,6 +226,13 @@ async function refreshAllData() {
     errors.push(e.message);
   }
 
+  const taiexKline = await fetchTaiexKline();
+  const stockKlines = {};
+  for (const code of ["2330", "2317", "2454", "2308", "2881", "2603"]) {
+    const k = await fetchStockKline(code);
+    if (k.length) stockKlines[code] = k;
+  }
+
   const newsResults = await Promise.allSettled(
     NEWS_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
   );
@@ -230,6 +292,8 @@ async function refreshAllData() {
     updatedAt: new Date().toISOString(),
     errors,
     marketIndices,
+    taiexKline,
+    stockKlines,
     announcements,
     history,
     financialsList: Object.values(financials),
@@ -392,6 +456,19 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(data));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/kline") {
+    try {
+      const code = (urlObj.searchParams.get("code") || "").trim();
+      const data = code ? await fetchStockKline(code) : await fetchTaiexKline();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ code: code || "TAIEX", data }));
     } catch (err) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err.message }));

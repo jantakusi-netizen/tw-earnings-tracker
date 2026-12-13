@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台股大盤與上市櫃財報即時看板</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -237,16 +237,21 @@
 
     <!-- 大盤即時 K 線圖 -->
     <div class="chart-card" style="margin-bottom:18px;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-        <h3 class="chart-title" style="margin:0;">🕯️ 即時互動 K 線圖 (<span id="tvCurrentLabel">加權指數 TWSE:IX0001</span>)</h3>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+        <div>
+          <h3 class="chart-title" style="margin:0;">🕯️ 互動日 K 線圖 (<span id="tvCurrentLabel">加權指數 TAIEX</span>)</h3>
+          <div id="klineOhlc" style="font-size:0.82rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;">移動滑鼠查看每日開/高/低/收與 MA5/MA20</div>
+        </div>
         <div class="quick-chips">
-          <button class="chip" onclick="renderMainKline('TWSE:IX0001', '加權指數 TWSE:IX0001')">加權指數</button>
-          <button class="chip" onclick="renderMainKline('TWSE:2330', '台積電 TWSE:2330')">2330 台積電</button>
-          <button class="chip" onclick="renderMainKline('TWSE:2317', '鴻海 TWSE:2317')">2317 鴻海</button>
-          <button class="chip" onclick="renderMainKline('TWSE:2454', '聯發科 TWSE:2454')">2454 聯發科</button>
+          <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
+          <button class="chip" onclick="renderMainKline('2330', '2330 台積電')">2330 台積電</button>
+          <button class="chip" onclick="renderMainKline('2317', '2317 鴻海')">2317 鴻海</button>
+          <button class="chip" onclick="renderMainKline('2454', '2454 聯發科')">2454 聯發科</button>
+          <button class="chip" onclick="renderMainKline('2308', '2308 台達電')">2308 台達電</button>
+          <button class="chip" onclick="renderMainKline('2881', '2881 富邦金')">2881 富邦金</button>
         </div>
       </div>
-      <div id="tvMainChart" style="height:460px;border-radius:10px;overflow:hidden;"></div>
+      <div id="tvMainChart" style="height:400px;border-radius:10px;overflow:hidden;"></div>
     </div>
 
     <!-- 個股選擇器 -->
@@ -562,33 +567,120 @@
         `).join("") : `<div class="empty" style="padding:20px;">近期無重大訊息公告</div>`}
       `;
       document.getElementById("stockModal").classList.add("open");
-      const tvPrefix = s.market === "上櫃" ? "TPEX" : "TWSE";
-      renderTvWidget("tvStockChart", `${tvPrefix}:${s.code}`);
+      loadStockKlineInto("tvStockChart", s.code);
     }
 
-    function renderTvWidget(containerId, symbol) {
+    function calcMA(data, period) {
+      const res = [];
+      for (let i = period - 1; i < data.length; i++) {
+        let sum = 0;
+        for (let j = 0; j < period; j++) sum += data[i - j].close;
+        res.push({ time: data[i].time, value: Number((sum / period).toFixed(2)) });
+      }
+      return res;
+    }
+
+    function drawCandlestickChart(containerId, data, ohlcLabelId) {
       const el = document.getElementById(containerId);
-      if (!el || typeof TradingView === "undefined") return;
+      if (!el) return;
+      if (!data || !data.length) {
+        el.innerHTML = `<div class="empty" style="padding:60px 16px;">暫無該標的日 K 線資料（僅提供上市個股與大盤指數）</div>`;
+        return;
+      }
+      if (typeof LightweightCharts === "undefined") {
+        el.innerHTML = `<div class="empty">K 線圖表元件載入中，請稍候再試...</div>`;
+        return;
+      }
       el.innerHTML = "";
-      new TradingView.widget({
-        autosize: true,
-        symbol,
-        interval: "D",
-        timezone: "Asia/Taipei",
-        theme: "dark",
-        style: "1",
-        locale: "zh_TW",
-        toolbar_bg: "#111827",
-        enable_publishing: false,
-        hide_top_toolbar: false,
-        allow_symbol_change: true,
-        container_id: containerId,
+      const chart = LightweightCharts.createChart(el, {
+        width: el.clientWidth || 800,
+        height: el.clientHeight || 380,
+        layout: { background: { color: "#0f172a" }, textColor: "#94a3b8" },
+        grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        timeScale: { borderColor: "#334155" },
+        rightPriceScale: { borderColor: "#334155" },
       });
+
+      const candleSeries = chart.addCandlestickSeries({
+        upColor: "#f87171",
+        downColor: "#34d399",
+        borderUpColor: "#f87171",
+        borderDownColor: "#34d399",
+        wickUpColor: "#f87171",
+        wickDownColor: "#34d399",
+      });
+      candleSeries.setData(data);
+
+      const ma5 = chart.addLineSeries({ color: "#fbbf24", lineWidth: 1.5, title: "MA5" });
+      ma5.setData(calcMA(data, 5));
+
+      const ma20 = chart.addLineSeries({ color: "#38bdf8", lineWidth: 1.5, title: "MA20" });
+      ma20.setData(calcMA(data, 20));
+
+      chart.timeScale().fitContent();
+
+      if (ohlcLabelId) {
+        const lbl = document.getElementById(ohlcLabelId);
+        const showBar = (bar) => {
+          if (!bar || !lbl) return;
+          const chg = (bar.close - bar.open).toFixed(2);
+          const color = bar.close >= bar.open ? "#f87171" : "#34d399";
+          lbl.innerHTML = `日期: <strong>${bar.time}</strong> ｜ 開: <strong>${bar.open}</strong> ｜ 高: <strong>${bar.high}</strong> ｜ 低: <strong>${bar.low}</strong> ｜ 收: <strong style="color:${color}">${bar.close} (${chg >= 0 ? "+" : ""}${chg})</strong>`;
+        };
+        showBar(data[data.length - 1]);
+        chart.subscribeCrosshairMove((param) => {
+          if (param && param.seriesData) {
+            const bar = param.seriesData.get(candleSeries);
+            if (bar) showBar(bar);
+          }
+        });
+      }
+
+      new ResizeObserver(() => {
+        if (el.clientWidth > 0) chart.applyOptions({ width: el.clientWidth });
+      }).observe(el);
     }
 
-    function renderMainKline(symbol, label) {
-      document.getElementById("tvCurrentLabel").textContent = label || symbol;
-      renderTvWidget("tvMainChart", symbol);
+    async function loadStockKlineInto(containerId, code) {
+      const cached = (store.stockKlines || {})[code];
+      if (cached && cached.length) {
+        drawCandlestickChart(containerId, cached);
+        return;
+      }
+      if (!isStaticHost) {
+        try {
+          const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}`);
+          const json = await res.json();
+          if (json.data && json.data.length) {
+            drawCandlestickChart(containerId, json.data);
+            return;
+          }
+        } catch {}
+      }
+      drawCandlestickChart(containerId, []);
+    }
+
+    async function renderMainKline(code, label) {
+      document.getElementById("tvCurrentLabel").textContent = label || code;
+      if (code === "TAIEX") {
+        drawCandlestickChart("tvMainChart", store.taiexKline || [], "klineOhlc");
+        return;
+      }
+      const cached = (store.stockKlines || {})[code];
+      if (cached && cached.length) {
+        drawCandlestickChart("tvMainChart", cached, "klineOhlc");
+        return;
+      }
+      if (!isStaticHost) {
+        try {
+          const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}`);
+          const json = await res.json();
+          drawCandlestickChart("tvMainChart", json.data || [], "klineOhlc");
+          return;
+        } catch {}
+      }
+      drawCandlestickChart("tvMainChart", [], "klineOhlc");
     }
 
     function closeStockModal() {
@@ -823,6 +915,7 @@
           banner.style.display = "block";
         }
         renderMarketIndices();
+        renderMainKline("TAIEX", "加權指數 TAIEX");
         renderEarningsAlert();
         populateStockPicker();
         populateDates();
@@ -842,7 +935,6 @@
     }
     loadNotifyConfig();
     loadData(false);
-    renderMainKline("TWSE:IX0001", "加權指數 TWSE:IX0001");
     // 網頁開啟期間每 5 分鐘自動檢查一次新財報
     setInterval(() => loadData(false), 5 * 60 * 1000);
   </script>
