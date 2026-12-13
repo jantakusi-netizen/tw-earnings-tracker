@@ -26,6 +26,8 @@ const NEWS_ENDPOINTS = [
 ];
 
 const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
+const MI_INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX";
+const STOCK_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL";
 
 function pick(row, keys, fallback = "") {
   for (const k of keys) {
@@ -156,6 +158,50 @@ async function main() {
     errors.push(e.message);
   }
 
+  // 1.5 Fetch market indices & daily stock prices
+  let marketIndices = [];
+  try {
+    const idxRows = await fetchJson(MI_INDEX_URL);
+    if (Array.isArray(idxRows)) {
+      const wanted = ["發行量加權股價指數", "臺灣50指數", "電子工業類指數", "金融保險類指數", "未含金融電子股指數"];
+      marketIndices = idxRows
+        .filter((r) => wanted.includes(r["指數"]))
+        .map((r) => ({
+          name: r["指數"],
+          close: r["收盤指數"],
+          dir: r["漲跌"],
+          points: r["漲跌點數"],
+          pct: r["漲跌百分比"],
+        }));
+    }
+  } catch (e) {
+    errors.push(e.message);
+  }
+
+  try {
+    const priceRows = await fetchJson(STOCK_DAY_ALL_URL);
+    if (Array.isArray(priceRows)) {
+      for (const p of priceRows) {
+        const code = pick(p, ["Code"], "");
+        if (!code) continue;
+        if (!financials[code]) {
+          financials[code] = { code, name: pick(p, ["Name"], ""), market: "上市", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+        }
+        financials[code].price = {
+          date: pick(p, ["Date"], ""),
+          open: pick(p, ["OpeningPrice"], ""),
+          high: pick(p, ["HighestPrice"], ""),
+          low: pick(p, ["LowestPrice"], ""),
+          close: pick(p, ["ClosingPrice"], ""),
+          change: pick(p, ["Change"], ""),
+          volume: pick(p, ["TradeVolume"], ""),
+        };
+      }
+    }
+  } catch (e) {
+    errors.push(e.message);
+  }
+
   // 2. Fetch latest announcements
   const announcements = [];
   const newsResults = await Promise.allSettled(
@@ -214,6 +260,7 @@ async function main() {
   const publicPayload = {
     updatedAt: new Date().toISOString(),
     errors,
+    marketIndices,
     announcements,
     history,
     financialsList: Object.values(financials),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股上市櫃每日財報追蹤</title>
+  <title>台股大盤與上市櫃財報即時看板</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -15,8 +15,8 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --indigo: #818cf8;
-      --green: #34d399;
-      --red: #f87171;
+      --up: #f87171;     /* 台股紅漲 */
+      --down: #34d399;   /* 台股綠跌 */
       --amber: #fbbf24;
     }
     * { box-sizing: border-box; }
@@ -28,55 +28,96 @@
       line-height: 1.5;
       min-height: 100vh;
     }
-    .container { max-width: 1260px; margin: 0 auto; padding: 24px 16px 48px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 56px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; margin-bottom: 20px;
+      gap: 12px; margin-bottom: 18px;
     }
-    h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.3px; }
-    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
-    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: 0.3px; }
+    .subtitle { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
       background: linear-gradient(135deg, var(--accent), var(--indigo));
       color: #0f172a; border: none; border-radius: 10px;
-      padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+      padding: 9px 15px; font-weight: 700; cursor: pointer; font-size: 0.88rem;
       transition: transform 0.12s ease, opacity 0.15s;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn:disabled { opacity: 0.5; cursor: wait; transform: none; }
     .btn-outline {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+      border-radius: 10px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
     }
     .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
-    .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px; margin-bottom: 20px;
+
+    /* 財報快訊提醒條 */
+    .earnings-alert-bar {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.18), rgba(248, 113, 113, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px;
+      display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .stat-card {
-      background: rgba(17, 24, 39, 0.85); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px 18px; backdrop-filter: blur(8px);
+    .earnings-alert-bar.show { display: flex; }
+    .alert-title { font-weight: 700; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+    .alert-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pill-btn {
+      background: rgba(15, 23, 42, 0.75); color: var(--text); border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer;
     }
-    .stat-label { color: var(--muted); font-size: 0.85rem; }
-    .stat-value { font-size: 1.75rem; font-weight: 800; margin-top: 4px; }
+    .pill-btn:hover { background: var(--amber); color: #0f172a; font-weight: 700; }
+
+    /* 大盤指數區 */
+    .section-title { font-size: 0.95rem; color: var(--muted); font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .market-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .index-card {
+      background: rgba(17, 24, 39, 0.9); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; position: relative; overflow: hidden;
+    }
+    .index-card.main-index {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(17, 24, 39, 0.95));
+    }
+    .index-name { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+    .index-val { font-size: 1.5rem; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .index-chg { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    /* 快速選股列 */
+    .stock-picker-card {
+      background: rgba(17, 24, 39, 0.88); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .picker-input-group { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 260px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
     .charts-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 16px; margin-bottom: 22px;
+      gap: 16px; margin-bottom: 20px;
     }
     .chart-card {
       background: rgba(17, 24, 39, 0.85); border: 1px solid var(--border); border-radius: 14px;
       padding: 16px 18px;
     }
     .chart-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 12px; color: var(--text); }
-    .chart-box { position: relative; height: 240px; }
+    .chart-box { position: relative; height: 220px; }
+
     .controls {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px;
     }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab {
       background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 0.9rem;
+      border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 0.88rem;
     }
     .tab.active {
       background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700;
@@ -87,172 +128,237 @@
     }
     input[type="text"], input[type="password"], input[type="time"] { width: 100%; }
     .controls input[type="text"] { flex: 1; min-width: 220px; width: auto; }
+
     .table-wrap {
       background: rgba(17, 24, 39, 0.9); border: 1px solid var(--border); border-radius: 14px;
       overflow-x: auto;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; white-space: nowrap; background: rgba(15, 23, 42, 0.6); }
-    tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: rgba(56, 189, 248, 0.08); }
     .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
     }
     .badge-l { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
-    .badge-o { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .badge-o { background: rgba(52, 211, 153, 0.16); color: var(--down); }
     .badge-earn { background: rgba(251, 191, 36, 0.16); color: var(--amber); margin-left: 6px; }
-    .summary-text { color: var(--muted); font-size: 0.83rem; margin-top: 4px; max-width: 460px; }
-    .summary-toggle { color: var(--accent); cursor: pointer; font-size: 0.8rem; background: none; border: none; padding: 0; margin-top: 4px; }
+    .summary-text { color: var(--muted); font-size: 0.82rem; margin-top: 4px; max-width: 440px; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pos { color: var(--red); }
-    .neg { color: var(--green); }
     .empty { padding: 40px; text-align: center; color: var(--muted); }
     .banner {
       background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4);
-      color: var(--amber); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 0.88rem;
+      color: var(--amber); padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.86rem;
       display: none;
     }
-    /* Modal */
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      max-width: 540px; width: 100%; padding: 22px; max-height: 90vh; overflow-y: auto;
+      max-width: 680px; width: 100%; padding: 22px; max-height: 90vh; overflow-y: auto;
     }
-    .modal h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .modal h2 { margin: 0; font-size: 1.25rem; }
+    .detail-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .detail-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .detail-label { color: var(--muted); font-size: 0.78rem; }
+    .detail-value { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .ext-links { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .news-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px;
+    }
     .field { margin-bottom: 14px; }
     .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
     .field-row { display: flex; gap: 12px; align-items: center; }
     .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .status-msg { font-size: 0.85rem; margin-top: 10px; padding: 8px 12px; border-radius: 8px; display: none; }
-    .status-ok { background: rgba(52, 211, 153, 0.15); color: var(--green); display: block; }
-    .status-err { background: rgba(248, 113, 113, 0.15); color: var(--red); display: block; }
+    .status-ok { background: rgba(52, 211, 153, 0.15); color: var(--down); display: block; }
+    .status-err { background: rgba(248, 113, 113, 0.15); color: var(--up); display: block; }
+
+    /* Floating Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; max-width: 360px; z-index: 60;
+      background: #1e293b; border: 1px solid var(--amber); border-radius: 12px;
+      padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: none;
+    }
+    .toast.show { display: block; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>台股上市櫃每日財報追蹤</h1>
+        <h1>📈 台股大盤與上市櫃財報看板</h1>
         <div class="subtitle" id="updatedAt">載入中...</div>
       </div>
       <div class="header-actions">
-        <button class="btn-outline" onclick="openNotifyModal()">🔔 Line / Discord 每日通知</button>
-        <button class="btn" id="refreshBtn" onclick="loadData(true)">立即抓最新資料</button>
+        <button class="btn-outline" id="browserAlertBtn" onclick="enableBrowserNotify()">🔔 開啟財報彈窗提醒</button>
+        <button class="btn-outline" id="notifySettingsBtn" onclick="openNotifyModal()">Line / Discord 設定</button>
+        <button class="btn" id="refreshBtn" onclick="loadData(true)">更新資料</button>
       </div>
     </header>
 
     <div class="banner" id="errorBanner"></div>
 
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-label">財報／營收相關公告（累積紀錄）</div>
-        <div class="stat-value" id="statEarnings">-</div>
+    <!-- 財報另外提醒橫幅 -->
+    <div class="earnings-alert-bar" id="earningsAlertBar">
+      <div>
+        <div class="alert-title">⚡ 財報／營收新公告提醒：<span id="alertCount">0</span> 筆（點擊可看個股詳情）</div>
+        <div class="alert-pills" id="alertPills"></div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">最新上市櫃重大訊息總數</div>
-        <div class="stat-value" id="statNews">-</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">已收錄財報公司家數</div>
-        <div class="stat-value" id="statFin">-</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">每日通知狀態</div>
-        <div class="stat-value" id="statNotify" style="font-size:1.15rem; margin-top:10px;">未啟用</div>
+      <button class="btn-outline" onclick="switchTab('earnings')">查看全部財報公告</button>
+    </div>
+
+    <!-- 大盤指數總覽 -->
+    <div class="section-title">🏛️ 台股大盤即時行情</div>
+    <div class="market-grid" id="marketGrid">
+      <div class="index-card main-index">
+        <div class="index-name">發行量加權股價指數</div>
+        <div class="index-val">-</div>
+        <div class="index-chg">載入中...</div>
       </div>
     </div>
 
+    <!-- 個股選擇器 -->
+    <div class="stock-picker-card">
+      <div class="picker-input-group">
+        <input type="text" id="stockPickerInput" list="stockDatalist" placeholder="選擇或輸入個股代號/名稱 (例: 2330 或 台積電)..." onchange="pickStockFromInput()" />
+        <datalist id="stockDatalist"></datalist>
+        <button class="btn" onclick="pickStockFromInput()">看個股詳情</button>
+      </div>
+      <div class="quick-chips">
+        <span style="color:var(--muted);font-size:0.82rem;">熱門個股：</span>
+        <button class="chip" onclick="openStockDetail('2330')">2330 台積電</button>
+        <button class="chip" onclick="openStockDetail('2317')">2317 鴻海</button>
+        <button class="chip" onclick="openStockDetail('2454')">2454 聯發科</button>
+        <button class="chip" onclick="openStockDetail('2308')">2308 台達電</button>
+        <button class="chip" onclick="openStockDetail('2881')">2881 富邦金</button>
+        <button class="chip" onclick="openStockDetail('2603')">2603 長榮</button>
+      </div>
+    </div>
+
+    <!-- 圖表區 -->
     <div class="charts-grid">
       <div class="chart-card">
         <h3 class="chart-title">每日重訊公告家數分布（上市 vs 上櫃）</h3>
         <div class="chart-box"><canvas id="dailyChart"></canvas></div>
       </div>
       <div class="chart-card">
-        <h3 class="chart-title">最新一季 EPS 排行 Top 10（元）</h3>
+        <h3 class="chart-title">最新一季 EPS 排行 Top 10（點擊長條可看個股）</h3>
         <div class="chart-box"><canvas id="epsChart"></canvas></div>
       </div>
     </div>
 
+    <!-- 篩選與表格 -->
     <div class="controls">
       <div class="tabs">
-        <button class="tab active" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告</button>
+        <button class="tab active" data-tab="financials" onclick="switchTab('financials')">個股行情與季報總表</button>
+        <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告 (<span id="tabEarnCount">0</span>)</button>
         <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>
-        <button class="tab" data-tab="financials" onclick="switchTab('financials')">最新季報總表 (營收/EPS)</button>
       </div>
-      <input type="text" id="searchInput" placeholder="搜尋公司代號、名稱或主旨關鍵字..." oninput="render()" />
-      <select id="marketFilter" onchange="render()">
+      <input type="text" id="searchInput" placeholder="過濾表格：輸入代號、公司名稱或關鍵字..." oninput="render()" />
+      <select id="marketFilter" onchange="renderCharts(); render()">
         <option value="ALL">全部市場</option>
         <option value="上市">上市</option>
         <option value="上櫃">上櫃</option>
       </select>
-      <select id="dateFilter" onchange="render()">
+      <select id="dateFilter" onchange="render()" style="display:none;">
         <option value="ALL">全部日期</option>
       </select>
     </div>
 
     <div class="table-wrap" id="tableWrap">
-      <div class="empty">正在從證交所／櫃買中心抓取最新資料，請稍候...</div>
+      <div class="empty">正在載入台股大盤與上市櫃資料，請稍候...</div>
     </div>
   </div>
 
-  <!-- Notification Settings Modal -->
-  <div class="modal-backdrop" id="notifyModal">
+  <!-- 個股詳細資料 Modal -->
+  <div class="modal-backdrop" id="stockModal" onclick="if(event.target===this) closeStockModal()">
+    <div class="modal" id="stockModalBody"></div>
+  </div>
+
+  <!-- Line / Discord 通知設定 Modal -->
+  <div class="modal-backdrop" id="notifyModal" onclick="if(event.target===this) closeNotifyModal()">
     <div class="modal">
-      <h2>🔔 Line / Discord 每日自動通知設定</h2>
+      <div class="modal-header">
+        <h2>🔔 Line / Discord 每日通知設定</h2>
+        <button class="btn-outline" onclick="closeNotifyModal()">✕</button>
+      </div>
       <div class="field field-row">
         <input type="checkbox" id="cfgEnabled" style="width:18px;height:18px;" />
-        <label for="cfgEnabled" style="margin:0;color:var(--text);font-weight:600;">啟用每日定時自動推播</label>
+        <label for="cfgEnabled" style="margin:0;color:var(--text);font-weight:600;">啟用本機每日定時自動推播</label>
       </div>
       <div class="field">
-        <label>每日推播時間（需保持本機伺服器開啟）</label>
+        <label>每日推播時間</label>
         <input type="time" id="cfgTime" value="18:30" />
       </div>
       <div class="field">
-        <label>自選股代號過濾（選填，用逗號分隔如 2330, 2317；留空代表推播全部）</label>
+        <label>自選股代號過濾（選填，留空代表推播全部）</label>
         <input type="text" id="cfgWatchlist" placeholder="例如：2330, 2454, 2317" />
       </div>
       <div class="field">
         <label>Discord Webhook URL</label>
         <input type="text" id="cfgDiscord" placeholder="https://discord.com/api/webhooks/..." />
-        <div class="hint">在 Discord 頻道「編輯頻道 → 整合 → Webhook → 建立新 Webhook」即可複製網址。</div>
       </div>
       <div class="field">
         <label>LINE Messaging API Channel Access Token</label>
         <input type="password" id="cfgLineToken" placeholder="貼上長效 Channel Access Token" />
-        <div class="hint">因 LINE Notify 已停用，此處使用 LINE Official Account Messaging API。</div>
       </div>
       <div class="field">
-        <label>LINE 接收對象 User ID / Group ID（選填，留空則 Broadcast 群發）</label>
+        <label>LINE 接收對象 User ID（選填，留空則群發）</label>
         <input type="text" id="cfgLineTo" placeholder="Uxxxxxxxx...（選填）" />
       </div>
       <div class="status-msg" id="notifyStatus"></div>
       <div class="modal-footer">
-        <button class="btn-outline" onclick="closeNotifyModal()">關閉</button>
         <button class="btn-outline" onclick="testNotify()">發送測試通知</button>
         <button class="btn" onclick="saveNotifyConfig()">儲存設定</button>
       </div>
     </div>
   </div>
 
+  <!-- 右下角財報即時彈窗 Toast -->
+  <div class="toast" id="toastBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="color:var(--amber);">⚡ 有新財報公告！</strong>
+      <button onclick="document.getElementById('toastBox').classList.remove('show')" style="background:none;border:none;color:var(--muted);cursor:pointer;">✕</button>
+    </div>
+    <div id="toastText" style="font-size:0.86rem;"></div>
+  </div>
+
   <script>
-    let store = { announcements: [], history: [], financialsList: [] };
-    let currentTab = "earnings";
-    const expanded = new Set();
+    const isStaticHost = !["localhost", "127.0.0.1"].includes(location.hostname);
+    let store = { marketIndices: [], announcements: [], history: [], financialsList: [] };
+    let stockMap = new Map();
+    let currentTab = "financials";
     let dailyChartInst = null;
     let epsChartInst = null;
+    let lastSeenEarnIds = new Set(JSON.parse(localStorage.getItem("seenEarnIds") || "[]"));
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
     function formatNum(v) {
       if (!v || v === "N/A") return "N/A";
       const n = Number(String(v).replace(/,/g, ""));
-      if (Number.isNaN(n)) return v;
-      return n.toLocaleString("zh-TW");
+      return Number.isNaN(n) ? v : n.toLocaleString("zh-TW");
     }
 
     function formatDate(d) {
@@ -263,12 +369,185 @@
       return d;
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function renderMarketIndices() {
+      const grid = document.getElementById("marketGrid");
+      const list = store.marketIndices || [];
+      if (!list.length) {
+        grid.innerHTML = `<div class="index-card main-index"><div class="index-name">大盤指數</div><div class="index-val">-</div><div class="index-chg">等待下次資料更新</div></div>`;
+        return;
+      }
+      grid.innerHTML = list.map((idx, i) => {
+        const isUp = idx.dir === "+" || Number(idx.pct) > 0;
+        const isDown = idx.dir === "-" || Number(idx.pct) < 0;
+        const cls = isUp ? "up" : isDown ? "down" : "";
+        const arrow = isUp ? "▲" : isDown ? "▼" : "－";
+        return `
+          <div class="index-card ${i === 0 ? "main-index" : ""}">
+            <div class="index-name">${escapeHtml(idx.name)}</div>
+            <div class="index-val ${cls}">${formatNum(idx.close)}</div>
+            <div class="index-chg ${cls}">${arrow} ${escapeHtml(idx.points)} (${escapeHtml(idx.pct)}%)</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderEarningsAlert() {
+      const bar = document.getElementById("earningsAlertBar");
+      const pills = document.getElementById("alertPills");
+      const latest = (store.history || []).slice(0, 8);
+      document.getElementById("tabEarnCount").textContent = (store.history || []).length;
+      document.getElementById("alertCount").textContent = (store.history || []).length;
+
+      if (!latest.length) {
+        bar.classList.remove("show");
+        return;
+      }
+      bar.classList.add("show");
+      pills.innerHTML = latest.map((m) =>
+        `<button class="pill-btn" onclick="openStockDetail('${escapeHtml(m.code)}')">${escapeHtml(m.code)} ${escapeHtml(m.name)} (${formatDate(m.date)})</button>`
+      ).join("");
+
+      // 檢查是否有新跳出的財報公告
+      const newlyArrived = (store.history || []).filter((m) => !lastSeenEarnIds.has(m.id));
+      if (lastSeenEarnIds.size > 0 && newlyArrived.length > 0) {
+        const preview = newlyArrived.slice(0, 3).map((m) => `${m.code} ${m.name}: ${m.title}`).join("<br>");
+        document.getElementById("toastText").innerHTML = preview;
+        document.getElementById("toastBox").classList.add("show");
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(`有 ${newlyArrived.length} 家公司公布財報！`, {
+            body: newlyArrived.slice(0, 3).map((m) => `${m.code} ${m.name} - ${m.title}`).join("\n"),
+          });
+        }
+      }
+      if (store.history.length > 0) {
+        lastSeenEarnIds = new Set(store.history.map((m) => m.id));
+        localStorage.setItem("seenEarnIds", JSON.stringify([...lastSeenEarnIds].slice(0, 500)));
+      }
+    }
+
+    function enableBrowserNotify() {
+      if (!("Notification" in window)) {
+        alert("此瀏覽器不支援桌面通知");
+        return;
+      }
+      Notification.requestPermission().then((perm) => {
+        if (perm === "granted") {
+          document.getElementById("browserAlertBtn").textContent = "🔔 已開啟財報彈窗提醒";
+          new Notification("台股財報提醒已開啟", { body: "只要有公司公布最新財報，將會跳出視窗通知您！" });
+        } else {
+          alert("請在瀏覽器網址列左側允許通知權限");
+        }
+      });
+    }
+
+    function populateStockPicker() {
+      stockMap = new Map();
+      for (const s of store.financialsList || []) {
+        stockMap.set(s.code, s);
+      }
+      const dl = document.getElementById("stockDatalist");
+      dl.innerHTML = (store.financialsList || [])
+        .map((s) => `<option value="${escapeHtml(s.code)} ${escapeHtml(s.name)}"></option>`)
+        .join("");
+    }
+
+    function pickStockFromInput() {
+      const val = document.getElementById("stockPickerInput").value.trim();
+      if (!val) return;
+      const code = val.split(/\s+/)[0];
+      if (stockMap.has(code)) {
+        openStockDetail(code);
+        return;
+      }
+      const match = (store.financialsList || []).find(
+        (s) => s.code === val || (s.name && s.name.includes(val))
+      );
+      if (match) openStockDetail(match.code);
+      else alert(`找不到「${val}」，請輸入正確的上市櫃股票代號或名稱`);
+    }
+
+    function openStockDetail(code) {
+      const s = stockMap.get(code) || { code, name: "", market: "上市/上櫃", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+      const p = s.price || {};
+      const chgNum = Number(p.change);
+      const chgCls = chgNum > 0 ? "up" : chgNum < 0 ? "down" : "";
+      const volLots = p.volume ? Math.round(Number(p.volume) / 1000).toLocaleString("zh-TW") : "-";
+
+      const relatedNews = [
+        ...(store.history || []),
+        ...(store.announcements || []),
+      ].filter((m, idx, arr) => m.code === code && arr.findIndex((x) => x.id === m.id) === idx);
+
+      document.getElementById("stockModalBody").innerHTML = `
+        <div class="modal-header">
+          <div>
+            <h2>${escapeHtml(s.code)} ${escapeHtml(s.name)}
+              <span class="badge ${s.market === "上櫃" ? "badge-o" : "badge-l"}">${escapeHtml(s.market || "台股")}</span>
+            </h2>
+            <div class="subtitle">${p.date ? `行情日期：${formatDate(p.date)}` : "最新季報與重訊資料"}</div>
+          </div>
+          <button class="btn-outline" onclick="closeStockModal()">✕</button>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-box">
+            <div class="detail-label">收盤價</div>
+            <div class="detail-value ${chgCls}">${p.close || "-"}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">漲跌</div>
+            <div class="detail-value ${chgCls}">${p.change ? (chgNum > 0 ? "+" + p.change : p.change) : "-"}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">最高 / 最低</div>
+            <div class="detail-value">${p.high || "-"} / ${p.low || "-"}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">成交張數</div>
+            <div class="detail-value">${volLots} 張</div>
+          </div>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-box">
+            <div class="detail-label">最新季別</div>
+            <div class="detail-value">${s.year ? `${s.year} Q${s.season}` : "-"}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">營業收入 (仟元)</div>
+            <div class="detail-value">${formatNum(s.revenue)}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">稅後淨利 (仟元)</div>
+            <div class="detail-value">${formatNum(s.netIncome)}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">基本 EPS (元)</div>
+            <div class="detail-value" style="color:var(--amber);">${escapeHtml(s.eps)}</div>
+          </div>
+        </div>
+
+        <div class="ext-links">
+          <a class="btn-outline" href="https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(s.code)}" target="_blank">📄 MOPS 公開資訊觀測站</a>
+          <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市走勢</a>
+          <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo 財報</a>
+        </div>
+
+        <div class="section-title">📰 近期財報與重大訊息 (${relatedNews.length} 筆)</div>
+        ${relatedNews.length ? relatedNews.map((m) => `
+          <div class="news-item">
+            <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <strong>${escapeHtml(m.title)}</strong>
+              <span class="subtitle" style="white-space:nowrap;">${formatDate(m.date)} ${escapeHtml(m.time)}</span>
+            </div>
+            <div class="summary-text" style="max-width:none;">${escapeHtml(m.summary || "無詳細說明")}</div>
+          </div>
+        `).join("") : `<div class="empty" style="padding:20px;">近期無重大訊息公告</div>`}
+      `;
+      document.getElementById("stockModal").classList.add("open");
+    }
+
+    function closeStockModal() {
+      document.getElementById("stockModal").classList.remove("open");
     }
 
     function renderCharts() {
@@ -276,7 +555,6 @@
       Chart.defaults.color = "#94a3b8";
       Chart.defaults.borderColor = "#263244";
 
-      // 1. Daily announcement counts (上市 vs 上櫃)
       const byDate = {};
       for (const m of store.announcements) {
         if (!m.date) continue;
@@ -294,16 +572,11 @@
             { label: "上櫃", data: dates.map((d) => byDate[d]["上櫃"]), backgroundColor: "#34d399", borderRadius: 4 },
           ],
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
-        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } },
       });
 
-      // 2. Top 10 EPS
       const market = document.getElementById("marketFilter").value;
-      const topEps = store.financialsList
+      const topEps = (store.financialsList || [])
         .filter((r) => (market === "ALL" || r.market === market) && r.eps !== "N/A")
         .map((r) => ({ ...r, epsNum: Number(String(r.eps).replace(/,/g, "")) }))
         .filter((r) => !Number.isNaN(r.epsNum))
@@ -315,18 +588,16 @@
         type: "bar",
         data: {
           labels: topEps.map((r) => `${r.code} ${r.name}`),
-          datasets: [{
-            label: "EPS (元)",
-            data: topEps.map((r) => r.epsNum),
-            backgroundColor: "#818cf8",
-            borderRadius: 4,
-          }],
+          datasets: [{ label: "EPS (元)", data: topEps.map((r) => r.epsNum), backgroundColor: "#818cf8", borderRadius: 4 }],
         },
         options: {
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
+          onClick: (_, els) => {
+            if (els.length > 0) openStockDetail(topEps[els[0].index].code);
+          },
         },
       });
     }
@@ -349,12 +620,6 @@
       render();
     }
 
-    function toggleSummary(id) {
-      if (expanded.has(id)) expanded.delete(id);
-      else expanded.add(id);
-      render();
-    }
-
     function render() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const market = document.getElementById("marketFilter").value;
@@ -362,36 +627,39 @@
       const wrap = document.getElementById("tableWrap");
 
       if (currentTab === "financials") {
-        const rows = store.financialsList.filter((r) => {
+        const rows = (store.financialsList || []).filter((r) => {
           if (market !== "ALL" && r.market !== market) return false;
           if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
           return true;
         }).slice(0, 200);
 
         if (!rows.length) {
-          wrap.innerHTML = `<div class="empty">找不到符合條件的財報資料</div>`;
+          wrap.innerHTML = `<div class="empty">找不到符合條件的個股資料</div>`;
           return;
         }
         wrap.innerHTML = `
           <table>
             <thead>
               <tr>
-                <th>市場</th><th>公司</th><th>期別</th><th>營業收入 (仟元)</th><th>稅後淨利 (仟元)</th><th>EPS (元)</th><th>當月營收 YoY</th><th>原文</th>
+                <th>市場</th><th>個股（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>營業收入 (仟元)</th><th>EPS (元)</th><th>月營收 YoY</th>
               </tr>
             </thead>
             <tbody>
-              ${rows.map((r) => `
-                <tr>
-                  <td><span class="badge ${r.market === "上市" ? "badge-l" : "badge-o"}">${r.market}</span></td>
-                  <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
-                  <td class="num">${r.year ? `${r.year} Q${r.season}` : "-"}</td>
-                  <td class="num">${formatNum(r.revenue)}</td>
-                  <td class="num">${formatNum(r.netIncome)}</td>
-                  <td class="num"><strong>${escapeHtml(r.eps)}</strong></td>
-                  <td class="num ${Number(r.monthlyYoY) > 0 ? "pos" : Number(r.monthlyYoY) < 0 ? "neg" : ""}">${r.monthlyYoY ? r.monthlyYoY + "%" : "-"}</td>
-                  <td><a href="https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(r.code)}" target="_blank">MOPS</a></td>
-                </tr>
-              `).join("")}
+              ${rows.map((r) => {
+                const p = r.price || {};
+                const chg = Number(p.change);
+                const cls = chg > 0 ? "up" : chg < 0 ? "down" : "";
+                return `
+                  <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                    <td><span class="badge ${r.market === "上市" ? "badge-l" : "badge-o"}">${r.market}</span></td>
+                    <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
+                    <td class="num ${cls}"><strong>${p.close || "-"}</strong></td>
+                    <td class="num ${cls}">${p.change ? (chg > 0 ? "+" + p.change : p.change) : "-"}</td>
+                    <td class="num">${formatNum(r.revenue)}</td>
+                    <td class="num"><strong>${escapeHtml(r.eps)}</strong></td>
+                    <td class="num ${Number(r.monthlyYoY) > 0 ? "up" : Number(r.monthlyYoY) < 0 ? "down" : ""}">${r.monthlyYoY ? r.monthlyYoY + "%" : "-"}</td>
+                  </tr>`;
+              }).join("")}
             </tbody>
           </table>`;
         return;
@@ -406,7 +674,7 @@
       });
 
       if (!rows.length) {
-        wrap.innerHTML = `<div class="empty">目前篩選條件下沒有財報公告（非財報季或假日屬正常現象，可點上方「全部最新重訊」或「最新季報總表」瀏覽）</div>`;
+        wrap.innerHTML = `<div class="empty">目前篩選條件下沒有公告（非財報季或假日屬正常現象）</div>`;
         return;
       }
 
@@ -414,39 +682,30 @@
         <table>
           <thead>
             <tr>
-              <th>公告日期</th><th>市場</th><th>公司</th><th>主旨與財報摘要</th><th>最新營收 (仟元)</th><th>EPS (元)</th><th>原文</th>
+              <th>公告日期</th><th>市場</th><th>個股（點擊看詳情）</th><th>主旨與摘要</th><th>最新營收 (仟元)</th><th>EPS (元)</th>
             </tr>
           </thead>
           <tbody>
-            ${rows.map((m) => {
-              const isExp = expanded.has(m.id);
-              const shortSum = m.summary.length > 90 && !isExp ? m.summary.slice(0, 90) + "..." : m.summary;
-              return `
-                <tr>
-                  <td class="num">${formatDate(m.date)}<br><span class="subtitle">${escapeHtml(m.time)}</span></td>
-                  <td><span class="badge ${m.market === "上市" ? "badge-l" : "badge-o"}">${m.market}</span></td>
-                  <td><strong>${escapeHtml(m.code)}</strong><br>${escapeHtml(m.name)}</td>
-                  <td>
-                    <div><strong>${escapeHtml(m.title)}</strong>${m.isEarnings ? '<span class="badge badge-earn">財報/營收</span>' : ''}</div>
-                    ${m.summary ? `<div class="summary-text">${escapeHtml(shortSum)}</div>` : ""}
-                    ${m.summary.length > 90 ? `<button class="summary-toggle" onclick="toggleSummary('${escapeHtml(m.id)}')">${isExp ? "收起摘要" : "展開完整摘要"}</button>` : ""}
-                  </td>
-                  <td class="num">${formatNum(m.revenue)}</td>
-                  <td class="num"><strong>${escapeHtml(m.eps)}</strong></td>
-                  <td><a href="${m.mopsUrl}" target="_blank">查看原文</a></td>
-                </tr>`;
-            }).join("")}
+            ${rows.map((m) => `
+              <tr class="clickable" onclick="openStockDetail('${escapeHtml(m.code)}')">
+                <td class="num">${formatDate(m.date)}<br><span class="subtitle">${escapeHtml(m.time)}</span></td>
+                <td><span class="badge ${m.market === "上市" ? "badge-l" : "badge-o"}">${m.market}</span></td>
+                <td><strong>${escapeHtml(m.code)}</strong><br>${escapeHtml(m.name)}</td>
+                <td>
+                  <div><strong>${escapeHtml(m.title)}</strong>${m.isEarnings ? '<span class="badge badge-earn">財報/營收</span>' : ''}</div>
+                  ${m.summary ? `<div class="summary-text">${escapeHtml(m.summary.slice(0, 90))}${m.summary.length > 90 ? "..." : ""}</div>` : ""}
+                </td>
+                <td class="num">${formatNum(m.revenue)}</td>
+                <td class="num"><strong>${escapeHtml(m.eps)}</strong></td>
+              </tr>`).join("")}
           </tbody>
         </table>`;
     }
 
-    const isStaticHost = !["localhost", "127.0.0.1"].includes(location.hostname);
-
     async function loadNotifyConfig() {
       if (isStaticHost) {
-        document.getElementById("statNotify").textContent = "雲端排程中 (GitHub)";
-        const notifyBtn = document.querySelector("button[onclick='openNotifyModal()']");
-        if (notifyBtn) notifyBtn.style.display = "none";
+        const btn = document.getElementById("notifySettingsBtn");
+        if (btn) btn.style.display = "none";
         return;
       }
       try {
@@ -458,20 +717,11 @@
         document.getElementById("cfgDiscord").value = cfg.discordWebhookUrl || "";
         document.getElementById("cfgLineToken").value = cfg.lineChannelAccessToken || "";
         document.getElementById("cfgLineTo").value = cfg.lineToId || "";
-        document.getElementById("statNotify").textContent = cfg.enabled ? `已啟用 (${cfg.notifyTime})` : "未啟用";
       } catch {}
     }
 
-    function openNotifyModal() {
-      document.getElementById("notifyStatus").className = "status-msg";
-      loadNotifyConfig();
-      document.getElementById("notifyModal").classList.add("open");
-    }
-
-    function closeNotifyModal() {
-      document.getElementById("notifyModal").classList.remove("open");
-    }
-
+    function openNotifyModal() { loadNotifyConfig(); document.getElementById("notifyModal").classList.add("open"); }
+    function closeNotifyModal() { document.getElementById("notifyModal").classList.remove("open"); }
     function collectNotifyForm() {
       return {
         enabled: document.getElementById("cfgEnabled").checked,
@@ -486,15 +736,9 @@
     async function saveNotifyConfig() {
       const st = document.getElementById("notifyStatus");
       try {
-        const res = await fetch("/api/notify/config", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(collectNotifyForm()),
-        });
-        const saved = await res.json();
+        await fetch("/api/notify/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(collectNotifyForm()) });
         st.textContent = "✅ 設定已儲存！";
         st.className = "status-msg status-ok";
-        document.getElementById("statNotify").textContent = saved.enabled ? `已啟用 (${saved.notifyTime})` : "未啟用";
       } catch (e) {
         st.textContent = `❌ 儲存失敗：${e.message}`;
         st.className = "status-msg status-err";
@@ -506,19 +750,10 @@
       st.textContent = "正在發送測試通知...";
       st.className = "status-msg status-ok";
       try {
-        const res = await fetch("/api/notify/test", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(collectNotifyForm()),
-        });
+        const res = await fetch("/api/notify/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(collectNotifyForm()) });
         const out = await res.json();
-        if (!out.sent) {
-          st.textContent = `⚠️ 未發送：${out.reason || out.error}`;
-          st.className = "status-msg status-err";
-        } else {
-          st.textContent = `✅ 測試結果：${JSON.stringify(out.results)}`;
-          st.className = "status-msg status-ok";
-        }
+        st.textContent = out.sent ? `✅ 測試結果：${JSON.stringify(out.results)}` : `⚠️ 未發送：${out.reason || out.error}`;
+        st.className = out.sent ? "status-msg status-ok" : "status-msg status-err";
       } catch (e) {
         st.textContent = `❌ 發送失敗：${e.message}`;
         st.className = "status-msg status-err";
@@ -529,25 +764,22 @@
       const btn = document.getElementById("refreshBtn");
       const banner = document.getElementById("errorBanner");
       btn.disabled = true;
-      btn.textContent = "抓取中...";
+      btn.textContent = "更新中...";
       banner.style.display = "none";
       try {
-        const endpoint = isStaticHost
-          ? `./data.json?t=${Date.now()}`
-          : `/api/earnings${force ? "?refresh=1" : ""}`;
+        const endpoint = isStaticHost ? `./data.json?t=${Date.now()}` : `/api/earnings${force ? "?refresh=1" : ""}`;
         const res = await fetch(endpoint);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         store = data;
-        document.getElementById("updatedAt").textContent =
-          `最後更新：${new Date(data.updatedAt).toLocaleString("zh-TW")}`;
-        document.getElementById("statEarnings").textContent = data.history.length;
-        document.getElementById("statNews").textContent = data.announcements.length;
-        document.getElementById("statFin").textContent = data.financialsList.length;
+        document.getElementById("updatedAt").textContent = `資料更新時間：${new Date(data.updatedAt).toLocaleString("zh-TW")}`;
         if (data.errors && data.errors.length) {
           banner.textContent = `部分資料來源暫時無法連線：${data.errors.slice(0, 2).join("；")}`;
           banner.style.display = "block";
         }
+        renderMarketIndices();
+        renderEarningsAlert();
+        populateStockPicker();
         populateDates();
         renderCharts();
         render();
@@ -556,12 +788,17 @@
         banner.style.display = "block";
       } finally {
         btn.disabled = false;
-        btn.textContent = isStaticHost ? "重新讀取雲端資料" : "立即抓最新資料";
+        btn.textContent = isStaticHost ? "重新讀取雲端資料" : "更新資料";
       }
     }
 
+    if ("Notification" in window && Notification.permission === "granted") {
+      document.getElementById("browserAlertBtn").textContent = "🔔 已開啟財報彈窗提醒";
+    }
     loadNotifyConfig();
     loadData(false);
+    // 網頁開啟期間每 5 分鐘自動檢查一次新財報
+    setInterval(() => loadData(false), 5 * 60 * 1000);
   </script>
 </body>
 </html>
