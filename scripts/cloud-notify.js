@@ -91,7 +91,17 @@ async function fetchTaiexKline() {
           const low = toNum(row[3]);
           const close = toNum(row[4]);
           if (time && open && high && low && close) {
-            map.set(time, { time, open, high, low, close });
+            map.set(time, { time, open, high, low, close, volume: 0 });
+          }
+        }
+      }
+      const volJson = await fetchJson(`https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=${d}`);
+      if (volJson && Array.isArray(volJson.data)) {
+        for (const row of volJson.data) {
+          const time = rocDateToIso(row[0]);
+          const amtBillion = toNum(row[2]); // 成交金額(元) -> 轉億元
+          if (time && map.has(time) && amtBillion) {
+            map.get(time).volume = Number((amtBillion / 1e8).toFixed(1));
           }
         }
       }
@@ -108,12 +118,13 @@ async function fetchStockKline(code) {
       if (json && Array.isArray(json.data)) {
         for (const row of json.data) {
           const time = rocDateToIso(row[0]);
+          const shares = toNum(row[1]);
           const open = toNum(row[3]);
           const high = toNum(row[4]);
           const low = toNum(row[5]);
           const close = toNum(row[6]);
           if (time && open && high && low && close) {
-            map.set(time, { time, open, high, low, close });
+            map.set(time, { time, open, high, low, close, volume: shares ? Math.round(shares / 1000) : 0 });
           }
         }
       }
