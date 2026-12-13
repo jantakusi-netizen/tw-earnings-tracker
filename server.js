@@ -1,0 +1,403 @@
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PORT = process.env.PORT || 8787;
+const DATA_DIR = path.join(__dirname, "data");
+const CACHE_FILE = path.join(DATA_DIR, "cache.json");
+const HISTORY_FILE = path.join(DATA_DIR, "history.json");
+const CONFIG_FILE = path.join(DATA_DIR, "notify-config.json");
+const PUBLIC_DIR = path.join(__dirname, "public");
+
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const INCOME_ENDPOINTS = [
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ci" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_fh" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_bd" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ins" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_mim" },
+  { market: "上櫃", url: "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap06_O_ci" },
+];
+
+const NEWS_ENDPOINTS = [
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap04_L" },
+  { market: "上櫃", url: "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O" },
+];
+
+const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
+
+const DEFAULT_CONFIG = {
+  enabled: false,
+  notifyTime: "18:30",
+  watchlist: "",
+  discordWebhookUrl: "",
+  lineChannelAccessToken: "",
+  lineToId: "",
+  lastSentDate: "",
+};
+
+function pick(row, keys, fallback = "") {
+  for (const k of keys) {
+    if (row && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+      return String(row[k]).trim();
+    }
+  }
+  return fallback;
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : [];
+}
+
+function readJsonSafe(file, fallback) {
+  try {
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf-8"));
+  } catch {}
+  return fallback;
+}
+
+function getConfig() {
+  return { ...DEFAULT_CONFIG, ...readJsonSafe(CONFIG_FILE, {}) };
+}
+
+function saveConfig(cfg) {
+  const merged = { ...getConfig(), ...cfg };
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2), "utf-8");
+  return merged;
+}
+
+function isEarningsAnnouncement(title) {
+  return /財務報告|財報|自結|損益|盈餘|營收/.test(title);
+}
+
+async function refreshAllData() {
+  const errors = [];
+  const financials = {};
+
+  const incomeResults = await Promise.allSettled(
+    INCOME_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
+  );
+
+  for (const item of incomeResults) {
+    if (item.status !== "fulfilled") {
+      errors.push(item.reason?.message || "Income fetch failed");
+      continue;
+    }
+    const { ep, rows } = item.value;
+    if (!Array.isArray(rows)) continue;
+    for (const r of rows) {
+      const code = pick(r, ["公司代號", "SecuritiesCompanyCode"]);
+      if (!code) continue;
+      financials[code] = {
+        code,
+        name: pick(r, ["公司名稱", "CompanyName"], financials[code]?.name || ""),
+        market: ep.market,
+        year: pick(r, ["年度", "Year"]),
+        season: pick(r, ["季別", "Season"]),
+        revenue: pick(r, ["營業收入", "營業收入合計", "淨收益", "利息淨收益"], "N/A"),
+        netIncome: pick(r, ["稅後淨利", "本期淨利（淨損）", "本期淨利(淨損)", "本期稅後淨利（淨損）"], "N/A"),
+        eps: pick(r, ["基本每股盈餘（元）", "基本每股盈餘(元)"], "N/A"),
+      };
+    }
+  }
+
+  try {
+    const revRows = await fetchJson(REVENUE_URL);
+    if (Array.isArray(revRows)) {
+      for (const r of revRows) {
+        const code = pick(r, ["公司代號"]);
+        if (!code) continue;
+        if (!financials[code]) {
+          financials[code] = { code, name: pick(r, ["公司名稱"]), market: "上市", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+        }
+        financials[code].monthlyRevenue = pick(r, ["營業收入-當月營收"], "");
+        financials[code].monthlyYoY = pick(r, ["營業收入-去年同月增減(%)"], "");
+        financials[code].revenueMonth = pick(r, ["資料年月"], "");
+      }
+    }
+  } catch (e) {
+    errors.push(e.message);
+  }
+
+  const newsResults = await Promise.allSettled(
+    NEWS_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
+  );
+
+  const announcements = [];
+  for (const item of newsResults) {
+    if (item.status !== "fulfilled") {
+      errors.push(item.reason?.message || "News fetch failed");
+      continue;
+    }
+    const { ep, rows } = item.value;
+    if (!Array.isArray(rows)) continue;
+    for (const m of rows) {
+      const code = pick(m, ["公司代號", "SecuritiesCompanyCode"]);
+      const name = pick(m, ["公司名稱", "CompanyName"]) || financials[code]?.name || "";
+      const date = pick(m, ["發言日期", "Date"]);
+      const time = pick(m, ["發言時間", "Time"]);
+      const title = pick(m, ["主旨", "Subject"]);
+      const summary = pick(m, ["說明", "Description"]);
+      if (!code || !title) continue;
+      const fin = financials[code] || {};
+      announcements.push({
+        id: `${date}_${time}_${code}`,
+        market: ep.market,
+        date,
+        time,
+        code,
+        name,
+        title,
+        summary,
+        isEarnings: isEarningsAnnouncement(title),
+        revenue: fin.revenue || "N/A",
+        netIncome: fin.netIncome || "N/A",
+        eps: fin.eps || "N/A",
+        monthlyRevenue: fin.monthlyRevenue || "",
+        monthlyYoY: fin.monthlyYoY || "",
+        mopsUrl: `https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(code)}`,
+      });
+    }
+  }
+
+  announcements.sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+
+  const historyMap = new Map();
+  for (const h of readJsonSafe(HISTORY_FILE, [])) {
+    historyMap.set(h.id, h);
+  }
+  for (const a of announcements) {
+    if (a.isEarnings) historyMap.set(a.id, a);
+  }
+  const history = Array.from(historyMap.values()).sort((a, b) =>
+    `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)
+  );
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), "utf-8");
+
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    errors,
+    announcements,
+    history,
+    financialsList: Object.values(financials),
+  };
+  fs.writeFileSync(CACHE_FILE, JSON.stringify(payload), "utf-8");
+  return payload;
+}
+
+function buildNotificationText(data, cfg, isTest = false) {
+  const watchSet = new Set(
+    (cfg.watchlist || "")
+      .split(/[,，\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+
+  let items = data.history || [];
+  if (watchSet.size > 0) {
+    items = items.filter((x) => watchSet.has(x.code));
+  }
+
+  const latestDate = items[0]?.date || "";
+  const latestItems = latestDate ? items.filter((x) => x.date === latestDate) : [];
+  const sample = latestItems.slice(0, 10);
+
+  if (sample.length === 0) {
+    return isTest
+      ? "📊 【台股財報追蹤測試通知】\n目前最新清單中沒有符合條件的財報公告（非財報季或假日屬正常現象），連線設定正常！"
+      : null;
+  }
+
+  const header = isTest
+    ? `📊 【測試通知】台股財報／營收公告 (${latestDate}，共 ${latestItems.length} 筆)`
+    : `📊 【台股每日財報通知】${latestDate} 共 ${latestItems.length} 筆公告`;
+
+  const lines = sample.map(
+    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}`
+  );
+  if (latestItems.length > sample.length) {
+    lines.push(`...還有 ${latestItems.length - sample.length} 筆，請至儀表板查看完整清單。`);
+  }
+  return `${header}\n\n${lines.join("\n")}`;
+}
+
+async function sendDiscord(webhookUrl, content) {
+  const res = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: content.slice(0, 1950) }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Discord HTTP ${res.status}: ${errText.slice(0, 120)}`);
+  }
+}
+
+async function sendLine(token, toId, text) {
+  const endpoint = toId
+    ? "https://api.line.me/v2/bot/message/push"
+    : "https://api.line.me/v2/bot/message/broadcast";
+  const body = toId
+    ? { to: toId, messages: [{ type: "text", text: text.slice(0, 4900) }] }
+    : { messages: [{ type: "text", text: text.slice(0, 4900) }] };
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`LINE HTTP ${res.status}: ${errText.slice(0, 120)}`);
+  }
+}
+
+async function dispatchNotifications(isTest = false) {
+  const cfg = getConfig();
+  const data = await refreshAllData();
+  const text = buildNotificationText(data, cfg, isTest);
+  if (!text) return { sent: false, reason: "今日無符合條件之公告" };
+
+  const results = {};
+  if (cfg.discordWebhookUrl) {
+    try {
+      await sendDiscord(cfg.discordWebhookUrl, text);
+      results.discord = "ok";
+    } catch (e) {
+      results.discord = `error: ${e.message}`;
+    }
+  }
+  if (cfg.lineChannelAccessToken) {
+    try {
+      await sendLine(cfg.lineChannelAccessToken, cfg.lineToId, text);
+      results.line = "ok";
+    } catch (e) {
+      results.line = `error: ${e.message}`;
+    }
+  }
+  if (!cfg.discordWebhookUrl && !cfg.lineChannelAccessToken) {
+    return { sent: false, reason: "尚未填寫 Discord Webhook 或 LINE Token" };
+  }
+  return { sent: true, results };
+}
+
+// Daily scheduler: check every 60s
+setInterval(async () => {
+  const cfg = getConfig();
+  if (!cfg.enabled) return;
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  if (hhmm === cfg.notifyTime && cfg.lastSentDate !== todayStr) {
+    saveConfig({ lastSentDate: todayStr });
+    try {
+      const res = await dispatchNotifications(false);
+      console.log(`[Scheduler ${todayStr} ${hhmm}]`, res);
+    } catch (err) {
+      console.error("[Scheduler error]", err.message);
+    }
+  }
+}, 60 * 1000);
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+};
+
+const server = http.createServer(async (req, res) => {
+  const urlObj = new URL(req.url, `http://localhost:${PORT}`);
+
+  if (urlObj.pathname === "/api/earnings") {
+    try {
+      const force = urlObj.searchParams.get("refresh") === "1";
+      let data = !force ? readJsonSafe(CACHE_FILE, null) : null;
+      const isStale = !data || Date.now() - new Date(data.updatedAt).getTime() > 30 * 60 * 1000;
+      if (force || isStale) {
+        data = await refreshAllData();
+      }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(data));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/notify/config") {
+    if (req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(getConfig()));
+      return;
+    }
+    if (req.method === "POST") {
+      try {
+        const body = await readBody(req);
+        const saved = saveConfig(body);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(saved));
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+      return;
+    }
+  }
+
+  if (urlObj.pathname === "/api/notify/test" && req.method === "POST") {
+    try {
+      const body = await readBody(req);
+      if (Object.keys(body).length > 0) saveConfig(body);
+      const outcome = await dispatchNotifications(true);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(outcome));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  let filePath = path.join(PUBLIC_DIR, urlObj.pathname === "/" ? "index.html" : urlObj.pathname);
+  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath)) {
+    res.writeHead(404);
+    res.end("Not Found");
+    return;
+  }
+  const ext = path.extname(filePath);
+  res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.listen(PORT, () => {
+  console.log(`TW Earnings Tracker running at http://localhost:${PORT}`);
+});
