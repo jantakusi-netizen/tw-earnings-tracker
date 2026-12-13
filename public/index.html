@@ -292,8 +292,9 @@
         <input type="text" id="stockPickerInput" list="stockDatalist" placeholder="選擇或輸入個股代號/名稱 (例: 2330 或 台積電)..." onchange="pickStockFromInput()" />
         <datalist id="stockDatalist"></datalist>
         <button class="btn" onclick="pickStockFromInput()">看個股詳情</button>
+        <button class="btn-outline" onclick="addWatchFromPicker()" style="border-color:var(--amber);color:var(--amber);">⭐ 加入自選</button>
       </div>
-      <div class="quick-chips">
+      <div class="quick-chips" id="quickChipsArea">
         <span style="color:var(--muted);font-size:0.82rem;">熱門個股：</span>
         <button class="chip" onclick="openStockDetail('2330')">2330 台積電</button>
         <button class="chip" onclick="openStockDetail('2317')">2317 鴻海</button>
@@ -302,6 +303,7 @@
         <button class="chip" onclick="openStockDetail('2881')">2881 富邦金</button>
         <button class="chip" onclick="openStockDetail('2603')">2603 長榮</button>
       </div>
+      <div class="quick-chips" id="myWatchChips" style="width:100%;display:none;padding-top:6px;border-top:1px solid var(--border);"></div>
     </div>
 
     <!-- 圖表區 -->
@@ -323,6 +325,7 @@
     <!-- 篩選與表格 -->
     <div class="controls">
       <div class="tabs">
+        <button class="tab" data-tab="watchlist" onclick="switchTab('watchlist')">⭐ 我的自選 (<span id="tabWatchCount">0</span>)</button>
         <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
         <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
         <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
@@ -407,6 +410,73 @@
     let epsChartInst = null;
     let volChartInst = null;
     let lastSeenEarnIds = new Set(JSON.parse(localStorage.getItem("seenEarnIds") || "[]"));
+    let watchlist = JSON.parse(localStorage.getItem("twWatchlist") || "[]");
+
+    function saveWatchlist() {
+      localStorage.setItem("twWatchlist", JSON.stringify(watchlist));
+      renderWatchQuickBar();
+      render();
+    }
+
+    function isWatched(code) {
+      return watchlist.includes(code);
+    }
+
+    function toggleWatch(code, evt) {
+      if (evt) evt.stopPropagation();
+      if (isWatched(code)) {
+        watchlist = watchlist.filter((c) => c !== code);
+      } else {
+        watchlist = [code, ...watchlist];
+      }
+      saveWatchlist();
+      const modalBtn = document.getElementById("modalWatchBtn");
+      if (modalBtn && modalBtn.dataset.code === code) {
+        modalBtn.textContent = isWatched(code) ? "★ 已在自選（移除）" : "☆ 加入自選股";
+      }
+    }
+
+    function resolveStockCode(val) {
+      const v = String(val || "").trim();
+      if (!v) return null;
+      const first = v.split(/\s+/)[0];
+      if (stockMap.has(first) || /^\d{4,6}[A-Z]?$/i.test(first)) return first.toUpperCase();
+      const match = (store.financialsList || []).find((s) => s.code === v || (s.name && s.name.includes(v)));
+      return match ? match.code : null;
+    }
+
+    function addWatchFromPicker() {
+      const input = document.getElementById("stockPickerInput");
+      const code = resolveStockCode(input.value);
+      if (!code) {
+        alert("請先輸入正確的股票代號或名稱（例如 2330 或 台積電）");
+        return;
+      }
+      if (!isWatched(code)) {
+        watchlist = [code, ...watchlist];
+        saveWatchlist();
+      }
+      input.value = "";
+      switchTab("watchlist");
+    }
+
+    function renderWatchQuickBar() {
+      const countEl = document.getElementById("tabWatchCount");
+      if (countEl) countEl.textContent = watchlist.length;
+      const bar = document.getElementById("myWatchChips");
+      if (!bar) return;
+      if (!watchlist.length) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      bar.innerHTML = `<span style="color:var(--amber);font-size:0.82rem;font-weight:700;">⭐ 我的自選：</span>` +
+        watchlist.map((c) => {
+          const s = stockMap.get(c);
+          const name = s ? s.name : "";
+          return `<button class="chip" style="border-color:rgba(251,191,36,0.45);" onclick="openStockDetail('${escapeHtml(c)}')">${escapeHtml(c)} ${escapeHtml(name)}</button>`;
+        }).join("");
+    }
 
     function escapeHtml(str) {
       return String(str || "")
@@ -544,7 +614,10 @@
             </h2>
             <div class="subtitle">${p.date ? `行情日期：${formatDate(p.date)}` : "最新季報與重訊資料"}</div>
           </div>
-          <button class="btn-outline" onclick="closeStockModal()">✕</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn-outline" id="modalWatchBtn" data-code="${escapeHtml(s.code)}" onclick="toggleWatch('${escapeHtml(s.code)}')" style="border-color:var(--amber);color:var(--amber);">${isWatched(s.code) ? "★ 已在自選（移除）" : "☆ 加入自選股"}</button>
+            <button class="btn-outline" onclick="closeStockModal()">✕</button>
+          </div>
         </div>
 
         <div class="detail-grid">
@@ -867,26 +940,40 @@
       const date = document.getElementById("dateFilter").value;
       const wrap = document.getElementById("tableWrap");
 
-      if (currentTab === "listed" || currentTab === "otc" || currentTab === "etf") {
-        const targetCat = currentTab === "listed" ? "上市" : currentTab === "otc" ? "上櫃" : "ETF";
-        const rows = (store.financialsList || []).filter((r) => {
-          const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
-          if (cat !== targetCat) return false;
-          if (market !== "ALL" && r.market !== market) return false;
-          if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
-          return true;
-        }).slice(0, 250);
+      if (currentTab === "watchlist" || currentTab === "listed" || currentTab === "otc" || currentTab === "etf") {
+        let rows = [];
+        if (currentTab === "watchlist") {
+          rows = watchlist.map((code) => stockMap.get(code) || { code, name: "(尚未收錄今日資料)", market: "台股", category: "自選", revenue: "N/A", eps: "N/A" });
+          rows = rows.filter((r) => {
+            if (market !== "ALL" && r.market !== market) return false;
+            if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
+            return true;
+          });
+          if (!rows.length) {
+            wrap.innerHTML = `<div class="empty">你的自選股清單目前是空的！<br>可以在上方輸入代號按「⭐ 加入自選」，或點擊表格左邊的「☆」加入喔！</div>`;
+            return;
+          }
+        } else {
+          const targetCat = currentTab === "listed" ? "上市" : currentTab === "otc" ? "上櫃" : "ETF";
+          rows = (store.financialsList || []).filter((r) => {
+            const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
+            if (cat !== targetCat) return false;
+            if (market !== "ALL" && r.market !== market) return false;
+            if (q && !`${r.code} ${r.name}`.toLowerCase().includes(q)) return false;
+            return true;
+          }).slice(0, 250);
 
-        if (!rows.length) {
-          wrap.innerHTML = `<div class="empty">找不到符合條件的 ${targetCat} 資料</div>`;
-          return;
+          if (!rows.length) {
+            wrap.innerHTML = `<div class="empty">找不到符合條件的 ${targetCat} 資料</div>`;
+            return;
+          }
         }
         if (currentTab === "etf") {
           wrap.innerHTML = `
             <table>
               <thead>
                 <tr>
-                  <th>市場</th><th>ETF（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>最高 / 最低</th><th>成交張數</th>
+                  <th>自選</th><th>市場</th><th>ETF（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>最高 / 最低</th><th>成交張數</th>
                 </tr>
               </thead>
               <tbody>
@@ -895,8 +982,10 @@
                   const chg = Number(p.change);
                   const cls = chg > 0 ? "up" : chg < 0 ? "down" : "";
                   const vol = p.volume ? Math.round(Number(p.volume) / 1000).toLocaleString("zh-TW") + " 張" : "-";
+                  const star = isWatched(r.code) ? "★" : "☆";
                   return `
                     <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                      <td onclick="toggleWatch('${escapeHtml(r.code)}', event)" style="font-size:1.1rem;color:var(--amber);text-align:center;">${star}</td>
                       <td><span class="badge badge-earn">ETF (${r.market})</span></td>
                       <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
                       <td class="num ${cls}"><strong>${p.close || "-"}</strong></td>
@@ -913,7 +1002,7 @@
           <table>
             <thead>
               <tr>
-                <th>市場</th><th>個股（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>營業收入 (仟元)</th><th>EPS (元)</th><th>月營收 YoY</th>
+                <th>自選</th><th>市場</th><th>個股（點擊看詳情）</th><th>收盤價</th><th>漲跌</th><th>營業收入 (仟元)</th><th>EPS (元)</th><th>月營收 YoY</th>
               </tr>
             </thead>
             <tbody>
@@ -921,8 +1010,10 @@
                 const p = r.price || {};
                 const chg = Number(p.change);
                 const cls = chg > 0 ? "up" : chg < 0 ? "down" : "";
+                const star = isWatched(r.code) ? "★" : "☆";
                 return `
                   <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                    <td onclick="toggleWatch('${escapeHtml(r.code)}', event)" style="font-size:1.1rem;color:var(--amber);text-align:center;">${star}</td>
                     <td><span class="badge ${r.market === "上市" ? "badge-l" : "badge-o"}">${r.market}</span></td>
                     <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
                     <td class="num ${cls}"><strong>${p.close || "-"}</strong></td>
@@ -1053,6 +1144,7 @@
         renderMainKline("TAIEX", "加權指數 TAIEX");
         renderEarningsAlert();
         populateStockPicker();
+        renderWatchQuickBar();
         let cL = 0, cO = 0, cE = 0;
         for (const r of store.financialsList || []) {
           const cat = r.category || (/^00\d+/.test(r.code) ? "ETF" : (r.market || "上市"));
