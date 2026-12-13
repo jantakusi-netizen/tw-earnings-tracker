@@ -644,23 +644,49 @@
       }).observe(el);
     }
 
-    async function loadStockKlineInto(containerId, code) {
+    async function fetchFinMindKline(code) {
+      const start = new Date(Date.now() - 120 * 86400 * 1000).toISOString().slice(0, 10);
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(code)}&start_date=${start}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if (json.status === 200 && Array.isArray(json.data)) {
+        return json.data
+          .filter((r) => r.open > 0 && r.max > 0 && r.min > 0 && r.close > 0)
+          .map((r) => ({ time: r.date, open: r.open, high: r.max, low: r.min, close: r.close }));
+      }
+      return [];
+    }
+
+    async function loadStockKlineInto(containerId, code, ohlcLabelId) {
+      const el = document.getElementById(containerId);
       const cached = (store.stockKlines || {})[code];
       if (cached && cached.length) {
-        drawCandlestickChart(containerId, cached);
+        drawCandlestickChart(containerId, cached, ohlcLabelId);
         return;
       }
+      if (el) el.innerHTML = `<div class="empty" style="padding:60px 16px;">正在載入 ${escapeHtml(code)} K 線資料...</div>`;
       if (!isStaticHost) {
         try {
           const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}`);
           const json = await res.json();
           if (json.data && json.data.length) {
-            drawCandlestickChart(containerId, json.data);
+            store.stockKlines = store.stockKlines || {};
+            store.stockKlines[code] = json.data;
+            drawCandlestickChart(containerId, json.data, ohlcLabelId);
             return;
           }
         } catch {}
       }
-      drawCandlestickChart(containerId, []);
+      try {
+        const fmData = await fetchFinMindKline(code);
+        if (fmData.length) {
+          store.stockKlines = store.stockKlines || {};
+          store.stockKlines[code] = fmData;
+          drawCandlestickChart(containerId, fmData, ohlcLabelId);
+          return;
+        }
+      } catch {}
+      drawCandlestickChart(containerId, [], ohlcLabelId);
     }
 
     async function renderMainKline(code, label) {
@@ -669,20 +695,7 @@
         drawCandlestickChart("tvMainChart", store.taiexKline || [], "klineOhlc");
         return;
       }
-      const cached = (store.stockKlines || {})[code];
-      if (cached && cached.length) {
-        drawCandlestickChart("tvMainChart", cached, "klineOhlc");
-        return;
-      }
-      if (!isStaticHost) {
-        try {
-          const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}`);
-          const json = await res.json();
-          drawCandlestickChart("tvMainChart", json.data || [], "klineOhlc");
-          return;
-        } catch {}
-      }
-      drawCandlestickChart("tvMainChart", [], "klineOhlc");
+      await loadStockKlineInto("tvMainChart", code, "klineOhlc");
     }
 
     function closeStockModal() {
