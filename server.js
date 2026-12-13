@@ -602,7 +602,18 @@ const server = http.createServer(async (req, res) => {
   if (urlObj.pathname === "/api/kline") {
     try {
       const code = (urlObj.searchParams.get("code") || "").trim();
-      const data = code ? await fetchStockKline(code) : await fetchTaiexKline();
+      let data = code ? await fetchStockKline(code) : await fetchTaiexKline();
+      if (code && (!data || !data.length)) {
+        for (const suffix of [".TWO", ".TW"]) {
+          try {
+            const y = await fetchYahooChart(`${code}${suffix}`);
+            if (y && y.kline && y.kline.length) {
+              data = y.kline.map((k) => ({ ...k, volume: k.volume ? Math.round(k.volume / 1000) : 0 }));
+              break;
+            }
+          } catch {}
+        }
+      }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ code: code || "TAIEX", data }));
     } catch (err) {
