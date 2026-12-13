@@ -1,18 +1,23 @@
 const fs = require("fs");
 const path = require("path");
 
-const DATA_DIR = path.join(__dirname, "..", "data");
+const ROOT_DIR = path.join(__dirname, "..");
+const DATA_DIR = path.join(ROOT_DIR, "data");
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const NOTIFIED_FILE = path.join(DATA_DIR, "notified.json");
+const HISTORY_FILE = path.join(DATA_DIR, "history.json");
+const PUBLIC_DATA_FILE = path.join(PUBLIC_DIR, "data.json");
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
 const INCOME_ENDPOINTS = [
-  "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ci",
-  "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_fh",
-  "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_bd",
-  "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ins",
-  "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_mim",
-  "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap06_O_ci",
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ci" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_fh" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_bd" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_ins" },
+  { market: "上市", url: "https://openapi.twse.com.tw/v1/opendata/t187ap06_L_mim" },
+  { market: "上櫃", url: "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap06_O_ci" },
 ];
 
 const NEWS_ENDPOINTS = [
@@ -20,7 +25,9 @@ const NEWS_ENDPOINTS = [
   { market: "上櫃", url: "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O" },
 ];
 
-function pick(row, keys, fallback = "N/A") {
+const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
+
+function pick(row, keys, fallback = "") {
   for (const k of keys) {
     if (row && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
       return String(row[k]).trim();
@@ -39,14 +46,11 @@ async function fetchJson(url) {
   return text ? JSON.parse(text) : [];
 }
 
-function readNotified() {
+function readJsonSafe(file, fallback) {
   try {
-    if (fs.existsSync(NOTIFIED_FILE)) {
-      const arr = JSON.parse(fs.readFileSync(NOTIFIED_FILE, "utf-8"));
-      if (Array.isArray(arr)) return arr;
-    }
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf-8"));
   } catch {}
-  return [];
+  return fallback;
 }
 
 function isEarningsAnnouncement(title) {
@@ -104,57 +108,126 @@ async function main() {
       .filter(Boolean)
   );
   const isManual = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+  const errors = [];
 
-  // 1. Fetch latest financials for EPS & revenue lookup
-  const finMap = {};
-  const incomeResults = await Promise.allSettled(INCOME_ENDPOINTS.map(fetchJson));
+  // 1. Fetch latest financials
+  const financials = {};
+  const incomeResults = await Promise.allSettled(
+    INCOME_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
+  );
   for (const r of incomeResults) {
-    if (r.status !== "fulfilled" || !Array.isArray(r.value)) continue;
-    for (const row of r.value) {
-      const code = pick(row, ["公司代號", "SecuritiesCompanyCode"], "");
+    if (r.status !== "fulfilled") {
+      errors.push(r.reason?.message || "Income fetch failed");
+      continue;
+    }
+    const { ep, rows } = r.value;
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      const code = pick(row, ["公司代號", "SecuritiesCompanyCode"]);
       if (!code) continue;
-      finMap[code] = {
-        revenue: pick(row, ["營業收入", "營業收入合計", "淨收益", "利息淨收益"]),
-        eps: pick(row, ["基本每股盈餘（元）", "基本每股盈餘(元)"]),
+      financials[code] = {
+        code,
+        name: pick(row, ["公司名稱", "CompanyName"], financials[code]?.name || ""),
+        market: ep.market,
+        year: pick(row, ["年度", "Year"]),
+        season: pick(row, ["季別", "Season"]),
+        revenue: pick(row, ["營業收入", "營業收入合計", "淨收益", "利息淨收益"], "N/A"),
+        netIncome: pick(row, ["稅後淨利", "本期淨利（淨損）", "本期淨利(淨損)", "本期稅後淨利（淨損）"], "N/A"),
+        eps: pick(row, ["基本每股盈餘（元）", "基本每股盈餘(元)"], "N/A"),
       };
     }
   }
 
+  try {
+    const revRows = await fetchJson(REVENUE_URL);
+    if (Array.isArray(revRows)) {
+      for (const r of revRows) {
+        const code = pick(r, ["公司代號"]);
+        if (!code) continue;
+        if (!financials[code]) {
+          financials[code] = { code, name: pick(r, ["公司名稱"]), market: "上市", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+        }
+        financials[code].monthlyRevenue = pick(r, ["營業收入-當月營收"], "");
+        financials[code].monthlyYoY = pick(r, ["營業收入-去年同月增減(%)"], "");
+        financials[code].revenueMonth = pick(r, ["資料年月"], "");
+      }
+    }
+  } catch (e) {
+    errors.push(e.message);
+  }
+
   // 2. Fetch latest announcements
-  const allEarnings = [];
+  const announcements = [];
   const newsResults = await Promise.allSettled(
-    NEWS_ENDPOINTS.map(async (ep) => ({ market: ep.market, rows: await fetchJson(ep.url) }))
+    NEWS_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
   );
   for (const r of newsResults) {
-    if (r.status !== "fulfilled" || !Array.isArray(r.value.rows)) continue;
-    const { market, rows } = r.value;
+    if (r.status !== "fulfilled") {
+      errors.push(r.reason?.message || "News fetch failed");
+      continue;
+    }
+    const { ep, rows } = r.value;
+    if (!Array.isArray(rows)) continue;
     for (const m of rows) {
-      const code = pick(m, ["公司代號", "SecuritiesCompanyCode"], "");
-      const name = pick(m, ["公司名稱", "CompanyName"], "");
-      const date = pick(m, ["發言日期", "Date"], "");
-      const time = pick(m, ["發言時間", "Time"], "");
-      const title = pick(m, ["主旨", "Subject"], "");
-      if (!code || !title || !isEarningsAnnouncement(title)) continue;
-      const fin = finMap[code] || {};
-      allEarnings.push({
+      const code = pick(m, ["公司代號", "SecuritiesCompanyCode"]);
+      const name = pick(m, ["公司名稱", "CompanyName"]) || financials[code]?.name || "";
+      const date = pick(m, ["發言日期", "Date"]);
+      const time = pick(m, ["發言時間", "Time"]);
+      const title = pick(m, ["主旨", "Subject"]);
+      const summary = pick(m, ["說明", "Description"]);
+      if (!code || !title) continue;
+      const fin = financials[code] || {};
+      announcements.push({
         id: `${date}_${time}_${code}`,
-        market,
+        market: ep.market,
         date,
         time,
         code,
         name,
         title,
-        revenue: fin.revenue || "尚未入表",
-        eps: fin.eps || "尚未入表",
+        summary,
+        isEarnings: isEarningsAnnouncement(title),
+        revenue: fin.revenue || "N/A",
+        netIncome: fin.netIncome || "N/A",
+        eps: fin.eps || "N/A",
+        monthlyRevenue: fin.monthlyRevenue || "",
+        monthlyYoY: fin.monthlyYoY || "",
+        mopsUrl: `https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(code)}`,
       });
     }
   }
 
-  const notifiedList = readNotified();
-  const notifiedSet = new Set(notifiedList);
+  announcements.sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+
+  // 3. Update persistent history.json for webpage
+  const historyMap = new Map();
+  for (const h of readJsonSafe(HISTORY_FILE, [])) historyMap.set(h.id, h);
+  for (const a of announcements) {
+    if (a.isEarnings) historyMap.set(a.id, a);
+  }
+  const history = Array.from(historyMap.values())
+    .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))
+    .slice(0, 1000);
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), "utf-8");
+
+  // 4. Write public/data.json for GitHub Pages
+  const publicPayload = {
+    updatedAt: new Date().toISOString(),
+    errors,
+    announcements,
+    history,
+    financialsList: Object.values(financials),
+  };
+  fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(publicPayload), "utf-8");
+  console.log(`Saved public/data.json (${announcements.length} announcements, ${history.length} earnings history).`);
+
+  // 5. Check new earnings announcements for LINE / Discord
+  const allEarnings = announcements.filter((a) => a.isEarnings);
+  const notifiedList = readJsonSafe(NOTIFIED_FILE, []);
+  const notifiedSet = new Set(Array.isArray(notifiedList) ? notifiedList : []);
   const newItems = allEarnings.filter((x) => !notifiedSet.has(x.id));
 
-  console.log(`Found ${allEarnings.length} earnings announcements, ${newItems.length} new.`);
+  console.log(`Earnings: ${allEarnings.length}, New: ${newItems.length}`);
 
   if (newItems.length === 0) {
     if (isManual) {
@@ -166,7 +239,6 @@ async function main() {
     return;
   }
 
-  // Filter by watchlist if configured
   const filtered = watchSet.size > 0 ? newItems.filter((x) => watchSet.has(x.code)) : newItems;
 
   if (filtered.length > 0) {
@@ -181,9 +253,8 @@ async function main() {
     }
   }
 
-  // Record all seen IDs (keep latest 1000)
-  const updated = [...notifiedList, ...newItems.map((x) => x.id)].slice(-1000);
-  fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updated, null, 2), "utf-8");
+  const updatedNotified = [...notifiedSet, ...newItems.map((x) => x.id)].slice(-1000);
+  fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updatedNotified, null, 2), "utf-8");
   console.log("Updated data/notified.json.");
 }
 

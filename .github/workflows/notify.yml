@@ -1,17 +1,28 @@
-name: TW Earnings Cloud Notifier
+name: TW Earnings Cloud Notifier & Pages
 
 on:
   schedule:
-    # 台灣時間 08:00 ~ 23:59 (UTC 00:00 ~ 15:59) 每 15 分鐘檢查一次
+    # 台灣時間 08:00 ~ 23:59 (UTC 00:00 ~ 15:59) 每 15 分鐘檢查並更新網頁
     - cron: "*/15 0-15 * * *"
-  workflow_dispatch: # 允許在 GitHub 網頁上手動點選立即測試
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
-  check-and-notify:
+  check-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,7 +32,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run earnings checker
+      - name: Run earnings checker & build public/data.json
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
@@ -29,9 +40,21 @@ jobs:
           WATCHLIST: ${{ secrets.WATCHLIST }}
         run: node scripts/cloud-notify.js
 
-      - name: Save notified state
+      - name: Save notified state & data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/notified.json
-          git diff --staged --quiet || (git commit -m "chore: update notified earnings [skip ci]" && git push)
+          git add data/notified.json data/history.json public/data.json
+          git diff --staged --quiet || (git commit -m "chore: update earnings data [skip ci]" && git push)
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "public"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

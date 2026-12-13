@@ -440,7 +440,15 @@
         </table>`;
     }
 
+    const isStaticHost = !["localhost", "127.0.0.1"].includes(location.hostname);
+
     async function loadNotifyConfig() {
+      if (isStaticHost) {
+        document.getElementById("statNotify").textContent = "雲端排程中 (GitHub)";
+        const notifyBtn = document.querySelector("button[onclick='openNotifyModal()']");
+        if (notifyBtn) notifyBtn.style.display = "none";
+        return;
+      }
       try {
         const res = await fetch("/api/notify/config");
         const cfg = await res.json();
@@ -524,7 +532,10 @@
       btn.textContent = "抓取中...";
       banner.style.display = "none";
       try {
-        const res = await fetch(`/api/earnings${force ? "?refresh=1" : ""}`);
+        const endpoint = isStaticHost
+          ? `./data.json?t=${Date.now()}`
+          : `/api/earnings${force ? "?refresh=1" : ""}`;
+        const res = await fetch(endpoint);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         store = data;
@@ -545,7 +556,7 @@
         banner.style.display = "block";
       } finally {
         btn.disabled = false;
-        btn.textContent = "立即抓最新資料";
+        btn.textContent = isStaticHost ? "重新讀取雲端資料" : "立即抓最新資料";
       }
     }
 
