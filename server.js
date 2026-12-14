@@ -166,6 +166,28 @@ async function fetchYahooChart(symbol, range = "4mo") {
   return { price: Number(price.toFixed(2)), change, pct, kline, last };
 }
 
+async function fetchIntraday(symbol, interval = "1m") {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=${interval}`;
+  const json = await fetchJson(url);
+  const res = json?.chart?.result?.[0];
+  if (!res) return null;
+  const meta = res.meta || {};
+  const ts = res.timestamp || [];
+  const q = res.indicators?.quote?.[0] || {};
+  const points = [];
+  for (let i = 0; i < ts.length; i++) {
+    const c = q.close?.[i], v = q.volume?.[i];
+    if (c != null) {
+      points.push({ time: ts[i] + 8 * 3600, value: Number(c.toFixed(2)), volume: v ? Math.round(v) : 0 });
+    }
+  }
+  const prevClose = meta.chartPreviousClose || meta.previousClose || (points[0]?.value || 0);
+  const price = meta.regularMarketPrice || (points[points.length - 1]?.value || 0);
+  const change = prevClose ? Number((price - prevClose).toFixed(2)) : 0;
+  const pct = prevClose ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
+  return { price: Number(price.toFixed(2)), prevClose: Number(prevClose.toFixed(2)), change, pct, points };
+}
+
 async function fetchSecFilings() {
   const url = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=10-Q&company=&dateb=&owner=include&start=0&count=25&output=atom";
   const res = await fetch(url, { headers: { "User-Agent": "TwEarningsTracker/1.0 (local-dashboard)" }, signal: AbortSignal.timeout(15000) });
@@ -363,7 +385,25 @@ async function refreshAllData() {
     if (k.length) stockKlines[code] = k;
   }
 
+  let twIntraday = null;
+  try {
+    twIntraday = await fetchIntraday("^TWII", "1m");
+    if (twIntraday && twIntraday.price) {
+      const idx = marketIndices.find((x) => x.name === "發行量加權股價指數");
+      const liveObj = {
+        name: "發行量加權股價指數 (盤中即時)",
+        close: twIntraday.price,
+        dir: twIntraday.change >= 0 ? "+" : "-",
+        points: `${twIntraday.change >= 0 ? "+" : ""}${twIntraday.change}`,
+        pct: twIntraday.pct,
+      };
+      if (idx) Object.assign(idx, liveObj);
+      else marketIndices.unshift(liveObj);
+    }
+  } catch {}
+
   const usData = await fetchUsMarketData();
+  try { usData.intraday = await fetchIntraday("^GSPC", "1m"); } catch {}
 
   const newsResults = await Promise.allSettled(
     NEWS_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
@@ -425,6 +465,7 @@ async function refreshAllData() {
     errors,
     marketIndices,
     taiexKline,
+    twIntraday,
     stockKlines,
     usData,
     announcements,
@@ -616,6 +657,19 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ code: code || "TAIEX", data }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/intraday") {
+    try {
+      const sym = (urlObj.searchParams.get("symbol") || "^TWII").trim();
+      const data = await fetchIntraday(sym, "1m");
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(data || { points: [] }));
     } catch (err) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err.message }));

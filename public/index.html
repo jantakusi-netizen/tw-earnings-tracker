@@ -297,6 +297,7 @@
             <option value="2603">2603 長榮</option>
           </select>
           <div class="tabs" style="background:var(--card-2);padding:2px;border-radius:8px;border:1px solid var(--border);">
+            <button class="tab" id="tfBtnLive" onclick="setKlineTf('Live')" style="padding:4px 10px;font-size:0.8rem;border:none;color:var(--accent);">⚡ 即時走勢</button>
             <button class="tab active" id="tfBtnD" onclick="setKlineTf('D')" style="padding:4px 10px;font-size:0.8rem;border:none;">日K</button>
             <button class="tab" id="tfBtnW" onclick="setKlineTf('W')" style="padding:4px 10px;font-size:0.8rem;border:none;">週K</button>
             <button class="tab" id="tfBtnM" onclick="setKlineTf('M')" style="padding:4px 10px;font-size:0.8rem;border:none;">月K</button>
@@ -1030,7 +1031,7 @@
 
     function setKlineTf(tf) {
       currentKlineTf = tf;
-      ["D", "W", "M"].forEach((k) => {
+      ["Live", "D", "W", "M"].forEach((k) => {
         const b = document.getElementById("tfBtn" + k);
         if (b) b.classList.toggle("active", k === tf);
       });
@@ -1044,12 +1045,82 @@
       renderMainKline(sel.value, opt ? opt.textContent : sel.value);
     }
 
+    function drawIntradayChart(containerId, intraday, labelId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const points = intraday?.points || [];
+      if (!points.length) {
+        el.innerHTML = `<div class="empty" style="padding:60px 16px;">目前暫無今日盤中即時走勢資料（尚未開盤或等待下次雲端更新）</div>`;
+        return;
+      }
+      if (typeof LightweightCharts === "undefined") return;
+      el.innerHTML = "";
+      const chart = LightweightCharts.createChart(el, {
+        width: el.clientWidth || 800,
+        height: el.clientHeight || 380,
+        layout: { background: { color: "#0f172a" }, textColor: "#94a3b8" },
+        grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+        timeScale: { borderColor: "#334155", timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderColor: "#334155" },
+      });
+
+      const baseLine = chart.addBaselineSeries({
+        baseValue: { type: "price", price: intraday.prevClose || points[0].value },
+        topLineColor: "#ff4d6d",
+        topFillColor1: "rgba(255, 77, 109, 0.35)",
+        topFillColor2: "rgba(255, 77, 109, 0.03)",
+        bottomLineColor: "#00e676",
+        bottomFillColor1: "rgba(0, 230, 118, 0.03)",
+        bottomFillColor2: "rgba(0, 230, 118, 0.35)",
+        lineWidth: 2,
+      });
+      baseLine.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.25 } });
+      baseLine.setData(points.map((p) => ({ time: p.time, value: p.value })));
+
+      const volSeries = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
+      volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+      volSeries.setData(points.map((p) => ({
+        time: p.time,
+        value: p.volume || 0,
+        color: p.value >= (intraday.prevClose || 0) ? "rgba(255, 77, 109, 0.45)" : "rgba(0, 230, 118, 0.45)",
+      })));
+
+      chart.timeScale().fitContent();
+      if (labelId) {
+        const lbl = document.getElementById(labelId);
+        const cls = intraday.change >= 0 ? "#ff4d6d" : "#00e676";
+        const sign = intraday.change >= 0 ? "+" : "";
+        lbl.innerHTML = `盤中最新: <strong style="color:${cls}">${intraday.price} (${sign}${intraday.change} / ${sign}${intraday.pct}%)</strong> ｜ 昨收平盤線: <strong>${intraday.prevClose}</strong> ｜ ${isStaticHost ? "雲端每15分更新" : "本機每30秒自動更新"}`;
+      }
+      new ResizeObserver(() => {
+        if (el.clientWidth > 0) chart.applyOptions({ width: el.clientWidth });
+      }).observe(el);
+    }
+
     async function renderMainKline(code, label) {
       currentMainSymbol = code;
       currentMainLabel = label || code;
       const sel = document.getElementById("klineSelect");
       if (sel && [...sel.options].some((o) => o.value === code)) sel.value = code;
       document.getElementById("tvCurrentLabel").textContent = currentMainLabel;
+
+      if (currentKlineTf === "Live") {
+        if (!isStaticHost) {
+          const sym = code === "TAIEX" ? "^TWII" : (/^\d/.test(code) ? `${code}.TW` : code);
+          try {
+            const res = await fetch(`/api/intraday?symbol=${encodeURIComponent(sym)}`);
+            const data = await res.json();
+            if (data && data.points && data.points.length) {
+              drawIntradayChart("tvMainChart", data, "klineOhlc");
+              return;
+            }
+          } catch {}
+        }
+        const fallback = code === "TAIEX" ? store.twIntraday : (code === "^GSPC" ? store.usData?.intraday : null);
+        drawIntradayChart("tvMainChart", fallback, "klineOhlc");
+        return;
+      }
+
       if (code === "TAIEX") {
         drawCandlestickChart("tvMainChart", aggregateKline(store.taiexKline || [], currentKlineTf), "klineOhlc");
         return;
@@ -1476,6 +1547,12 @@
     loadData(false);
     // 網頁開啟期間每 5 分鐘自動檢查一次新財報
     setInterval(() => loadData(false), 5 * 60 * 1000);
+    // 本機版在即時走勢模式下每 30 秒自動更新大盤/個股走勢
+    setInterval(() => {
+      if (!isStaticHost && currentKlineTf === "Live") {
+        renderMainKline(currentMainSymbol, currentMainLabel);
+      }
+    }, 30 * 1000);
   </script>
 </body>
 </html>
