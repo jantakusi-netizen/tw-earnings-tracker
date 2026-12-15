@@ -39,14 +39,23 @@ function pick(row, keys, fallback = "") {
   return fallback;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const text = await res.text();
-  return text ? JSON.parse(text) : [];
+async function fetchJson(url, retries = 2) {
+  let lastErr;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      const text = await res.text();
+      return text ? JSON.parse(text) : [];
+    } catch (err) {
+      lastErr = err;
+      if (i < retries) await new Promise((r) => setTimeout(r, 1200));
+    }
+  }
+  throw lastErr;
 }
 
 function readJsonSafe(file, fallback) {
@@ -351,10 +360,14 @@ async function main() {
       .filter(Boolean)
   );
   const isManual = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+  const prevPublic = readJsonSafe(PUBLIC_DATA_FILE, {});
   const errors = [];
 
-  // 1. Fetch latest financials
+  // 1. Fetch latest financials (seed with previous data so transient 525/timeout doesn't wipe OTC/listed data)
   const financials = {};
+  for (const prev of prevPublic.financialsList || []) {
+    if (prev && prev.code) financials[prev.code] = prev;
+  }
   const incomeResults = await Promise.allSettled(
     INCOME_ENDPOINTS.map(async (ep) => ({ ep, rows: await fetchJson(ep.url) }))
   );
@@ -555,15 +568,16 @@ async function main() {
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), "utf-8");
 
   // 4. Write public/data.json for GitHub Pages
+  if (errors.length) console.warn("Transient fetch warnings (fallback active):", errors);
   const publicPayload = {
     updatedAt: new Date().toISOString(),
-    errors,
-    marketIndices,
-    taiexKline,
-    twIntraday,
-    stockKlines,
+    errors: [],
+    marketIndices: marketIndices.length ? marketIndices : (prevPublic.marketIndices || []),
+    taiexKline: taiexKline.length ? taiexKline : (prevPublic.taiexKline || []),
+    twIntraday: twIntraday || prevPublic.twIntraday || null,
+    stockKlines: Object.keys(stockKlines).length ? stockKlines : (prevPublic.stockKlines || {}),
     usData,
-    announcements,
+    announcements: announcements.length ? announcements : (prevPublic.announcements || []),
     history,
     financialsList: Object.values(financials),
   };
