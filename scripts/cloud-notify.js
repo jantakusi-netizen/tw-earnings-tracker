@@ -584,17 +584,29 @@ async function main() {
   fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(publicPayload), "utf-8");
   console.log(`Saved public/data.json (${announcements.length} announcements, ${history.length} earnings history).`);
 
-  // 5. Check new earnings announcements for LINE / Discord
+  // 5. Check new earnings announcements for LINE / Discord (only push today's TW date so stale backlog isn't sent next day)
+  const twNow = new Date(Date.now() + 8 * 3600 * 1000);
+  const twY = twNow.getUTCFullYear();
+  const twM = String(twNow.getUTCMonth() + 1).padStart(2, "0");
+  const twD = String(twNow.getUTCDate()).padStart(2, "0");
+  const todayAd = `${twY}${twM}${twD}`;
+  const todayRoc = `${twY - 1911}${twM}${twD}`;
+
   const allEarnings = announcements.filter((a) => a.isEarnings);
   const notifiedList = readJsonSafe(NOTIFIED_FILE, []);
   const notifiedSet = new Set(Array.isArray(notifiedList) ? notifiedList : []);
   const newItems = allEarnings.filter((x) => !notifiedSet.has(x.id));
+  const todayNewItems = newItems.filter((x) => x.date === todayRoc || x.date === todayAd);
 
-  console.log(`Earnings: ${allEarnings.length}, New: ${newItems.length}`);
+  console.log(`Earnings: ${allEarnings.length}, New: ${newItems.length}, TodayNew: ${todayNewItems.length}`);
 
-  if (newItems.length === 0) {
+  if (todayNewItems.length === 0) {
+    if (newItems.length > 0) {
+      const updatedNotified = [...notifiedSet, ...newItems.map((x) => x.id)].slice(-1000);
+      fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updatedNotified, null, 2), "utf-8");
+    }
     if (isManual) {
-      const testMsg = `📊 【雲端排程測試通知】GitHub Actions 連線正常！目前沒有未通知的新財報公告。\n\n🌐 即時看板：\n${DASHBOARD_URL}`;
+      const testMsg = `📊 【雲端排程測試通知】GitHub Actions 連線正常！目前今日尚無未通知的新財報公告。\n\n🌐 即時看板：\n${DASHBOARD_URL}`;
       if (discordUrl) await sendDiscord(discordUrl, testMsg);
       if (lineToken) await sendLine(lineToken, lineToId, testMsg);
       console.log("Sent manual test message.");
@@ -602,7 +614,7 @@ async function main() {
     return;
   }
 
-  const filtered = watchSet.size > 0 ? newItems.filter((x) => watchSet.has(x.code)) : newItems;
+  const filtered = watchSet.size > 0 ? todayNewItems.filter((x) => watchSet.has(x.code)) : todayNewItems;
 
   if (filtered.length > 0) {
     const msg = formatMessage(filtered, `📊 【台股即時財報通知】新公布 ${filtered.length} 筆`);
