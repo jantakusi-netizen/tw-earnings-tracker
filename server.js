@@ -7,6 +7,7 @@ const DATA_DIR = path.join(__dirname, "data");
 const CACHE_FILE = path.join(DATA_DIR, "cache.json");
 const HISTORY_FILE = path.join(DATA_DIR, "history.json");
 const REV_HIGHS_FILE = path.join(DATA_DIR, "revenue-highs.json");
+const PROFILES_FILE = path.join(DATA_DIR, "profiles.json");
 const CONFIG_FILE = path.join(DATA_DIR, "notify-config.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
@@ -28,6 +29,9 @@ const NEWS_ENDPOINTS = [
 
 const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
 const TPEX_REVENUE_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O";
+const MARGIN_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap17_L";
+const BASIC_TWSE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L";
+const BASIC_TPEX_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O";
 const MI_INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX";
 const STOCK_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL";
 const TPEX_QUOTES_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes";
@@ -274,6 +278,22 @@ function makeMopsStrPdfUrl(fileName) {
   return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
 }
 
+async function fetchMainBusiness(code) {
+  try {
+    const res = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t05st03", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+      body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}`,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return "";
+    const html = await res.text();
+    const m = html.match(/主要經營業務<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+    if (m) return m[1].replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  } catch {}
+  return "";
+}
+
 async function fetchAllConferences() {
   const now = new Date();
   const tasks = [];
@@ -488,7 +508,11 @@ async function refreshAllData() {
             financials[code] = { code, name, market: revEndpoint.market, revenue: "N/A", netIncome: "N/A", eps: "N/A" };
           }
           financials[code].monthlyRevenue = pick(r, ["營業收入-當月營收"], "");
+          financials[code].monthlyMoM = pick(r, ["營業收入-上月比較增減(%)"], "");
           financials[code].monthlyYoY = pick(r, ["營業收入-去年同月增減(%)"], "");
+          financials[code].cumYoY = pick(r, ["累計營業收入-前期比較增減(%)"], "");
+          financials[code].industry = pick(r, ["產業別"], financials[code].industry || "");
+          financials[code].revNote = note !== "-" ? note : "";
           financials[code].revenueMonth = month;
           if (month && rev > 0) {
             allRevRows.push({ code, name, market: revEndpoint.market, industry: pick(r, ["產業別"], ""), month, rev, mom, yoy, cumYoy, note });
@@ -500,6 +524,48 @@ async function refreshAllData() {
     }
   }
   const revenueHighs = await computeRevenueHighs(allRevRows);
+
+  try {
+    const mRows = await fetchJson(MARGIN_URL);
+    if (Array.isArray(mRows)) {
+      for (const r of mRows) {
+        const code = pick(r, ["公司代號"]);
+        if (!code || !financials[code]) continue;
+        financials[code].grossMargin = pick(r, ["毛利率(%)(營業毛利)/(營業收入)"], "");
+        financials[code].opMargin = pick(r, ["營業利益率(%)(營業利益)/(營業收入)"], "");
+        financials[code].netMargin = pick(r, ["稅後純益率(%)(稅後純益)/(營業收入)"], "");
+      }
+    }
+  } catch (e) { errors.push(e.message); }
+
+  for (const [url, keys] of [
+    [BASIC_TWSE_URL, { code: "公司代號", chair: "董事長", cap: "實收資本額", web: "網址" }],
+    [BASIC_TPEX_URL, { code: "SecuritiesCompanyCode", chair: "Chairman", cap: "Paidin.Capital.NTDollars", web: "WebAddress" }],
+  ]) {
+    try {
+      const bRows = await fetchJson(url);
+      if (Array.isArray(bRows)) {
+        for (const r of bRows) {
+          const code = pick(r, [keys.code]);
+          if (!code || !financials[code]) continue;
+          financials[code].chairman = pick(r, [keys.chair], "");
+          const capNum = toNum(pick(r, [keys.cap]));
+          if (capNum) financials[code].capitalBillion = (capNum / 1e8).toFixed(1);
+          const web = pick(r, [keys.web], "");
+          if (web && web !== "無") financials[code].website = /^https?:\/\//i.test(web) ? web : `https://${web}`;
+        }
+      }
+    } catch (e) { errors.push(e.message); }
+  }
+
+  const profilesCache = readJsonSafe(PROFILES_FILE, {});
+  for (const [code, item] of Object.entries(financials)) {
+    if (profilesCache[code]) item.mainBusiness = profilesCache[code];
+    if (!item.netMargin && item.revenue !== "N/A" && item.netIncome !== "N/A") {
+      const rv = toNum(item.revenue), ni = toNum(item.netIncome);
+      if (rv && rv > 0 && ni !== null) item.netMargin = ((ni / rv) * 100).toFixed(2);
+    }
+  }
 
   let marketIndices = [];
   try {
@@ -878,6 +944,27 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ code: code || "TAIEX", data }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  if (urlObj.pathname === "/api/company-profile") {
+    try {
+      const code = (urlObj.searchParams.get("code") || "").trim();
+      const cache = readJsonSafe(PROFILES_FILE, {});
+      let biz = cache[code] || "";
+      if (!biz && code) {
+        biz = await fetchMainBusiness(code);
+        if (biz) {
+          cache[code] = biz;
+          fs.writeFileSync(PROFILES_FILE, JSON.stringify(cache, null, 2), "utf-8");
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ code, mainBusiness: biz }));
     } catch (err) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err.message }));

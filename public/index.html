@@ -853,6 +853,84 @@
       alert(`找不到「${val}」，請輸入正確的台股或美股代號`);
     }
 
+    function buildFinancialSummaryHtml(s) {
+      const isEtf = /^00\d+/.test(s.code);
+      const gm = s.grossMargin ? Number(s.grossMargin) : null;
+      const om = s.opMargin ? Number(s.opMargin) : null;
+      const nm = s.netMargin ? Number(s.netMargin) : null;
+      const eps = s.eps && s.eps !== "N/A" ? Number(String(s.eps).replace(/,/g, "")) : null;
+      const yoy = s.monthlyYoY ? Number(s.monthlyYoY) : null;
+      const mom = s.monthlyMoM ? Number(s.monthlyMoM) : null;
+      const cumYoy = s.cumYoY ? Number(s.cumYoY) : null;
+
+      // Check if in revenueHighs
+      let revHighBadge = "";
+      const rh = store.revenueHighs || {};
+      for (const mo of Object.keys(rh).sort().reverse()) {
+        const hit = (rh[mo] || []).find((x) => x.code === s.code);
+        if (hit && hit.isAllTimeHigh) {
+          revHighBadge = `<span class="badge" style="background:linear-gradient(90deg,#fbbf24,#f472b6);color:#0f172a;font-weight:800;">🏆 ${mo.slice(0,3)}/${mo.slice(3)} 營收創${hit.peakYears || 10}年+歷史新高</span>`;
+          break;
+        }
+      }
+
+      const points = [];
+      if (!isEtf) {
+        // 1. 獲利與三率重點
+        const marginParts = [];
+        if (gm !== null && !Number.isNaN(gm)) marginParts.push(`毛利率 ${gm.toFixed(2)}%`);
+        if (om !== null && !Number.isNaN(om)) marginParts.push(`營益率 ${om.toFixed(2)}%`);
+        if (nm !== null && !Number.isNaN(nm)) marginParts.push(`稅後淨利率 ${nm.toFixed(2)}%`);
+        if (eps !== null && !Number.isNaN(eps)) {
+          let comment = eps < 0 ? "（⚠️ 單季虧損，需留意轉盈進度）" : (om !== null && om >= 20 ? "（🔥 高毛利／高本業獲利體質）" : (eps >= 2 ? "（✅ 獲利表現穩健）" : ""));
+          points.push(`<strong>獲利與三率 (${s.year ? `${s.year} Q${s.season}` : "最新季報"})：</strong>基本 EPS <strong style="color:var(--amber);">${s.eps} 元</strong>${marginParts.length ? " ｜ " + marginParts.join(" ｜ ") : ""} ${comment}`);
+        } else if (marginParts.length) {
+          points.push(`<strong>獲利三率：</strong>${marginParts.join(" ｜ ")}`);
+        }
+
+        // 2. 營收動能
+        if (s.monthlyRevenue) {
+          const revLabel = s.revenueMonth ? `${s.revenueMonth.slice(0,3)}/${s.revenueMonth.slice(3)}` : "最新單月";
+          const momStr = mom !== null && !Number.isNaN(mom) ? `月增 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%` : "";
+          const yoyStr = yoy !== null && !Number.isNaN(yoy) ? `年增 ${yoy > 0 ? "+" : ""}${yoy.toFixed(1)}%` : "";
+          const cumStr = cumYoy !== null && !Number.isNaN(cumYoy) ? `累計年增 ${cumYoy > 0 ? "+" : ""}${cumYoy.toFixed(1)}%` : "";
+          const trendTag = (mom > 0 && yoy > 0) ? "🔥 月增年增雙成長" : (yoy > 20 ? "📈 營收大幅成長" : (yoy < -15 ? "⚠️ 營收年減明顯" : ""));
+          points.push(`<strong>營收動能 (${revLabel})：</strong>單月營收 <strong>${formatNum(s.monthlyRevenue)} 仟元</strong>（${[momStr, yoyStr, cumStr].filter(Boolean).join("、")}）${trendTag ? " " + trendTag : ""}`);
+        }
+
+        // 3. 官方備註
+        if (s.revNote) {
+          points.push(`<strong>公司營收變動說明：</strong>${highlightKeywords(s.revNote)}`);
+        }
+      }
+
+      const bizText = isEtf
+        ? "ETF 指數股票型基金（追蹤特定指數或高股息／債券投資組合）。"
+        : (s.mainBusiness || (s.industry ? `所屬產業：${s.industry}（完整「主要經營業務」將隨雲端排程自動補齊，本機版會即時載入）` : "載入中..."));
+
+      return `
+        <div style="margin-bottom:14px;padding:14px 16px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-left:4px solid var(--cyan);border-radius:10px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="color:var(--cyan);font-size:0.95rem;">🏢 公司主業與基本定位</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${s.industry ? `<span class="badge badge-l">${escapeHtml(s.industry)}</span>` : ""}
+              ${s.capitalBillion ? `<span class="badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">股本 ${escapeHtml(s.capitalBillion)} 億</span>` : ""}
+              ${s.chairman ? `<span class="subtitle">董事長：${escapeHtml(s.chairman)}</span>` : ""}
+              ${s.website ? `<a href="${escapeHtml(s.website)}" target="_blank" style="font-size:0.8rem;">🌐 公司官網</a>` : ""}
+            </div>
+          </div>
+          <div id="stockMainBiz" style="font-size:0.86rem;color:#e2e8f0;line-height:1.6;">${escapeHtml(bizText)}</div>
+        </div>
+        ${!isEtf ? `
+        <div style="margin-bottom:14px;padding:14px 16px;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.3);border-left:4px solid var(--amber);border-radius:10px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="color:var(--amber);font-size:0.95rem;">📌 最新財報重點整理</strong>
+            ${revHighBadge}
+          </div>
+          ${points.length ? `<ul style="margin:0 0 0 18px;padding:0;font-size:0.86rem;color:#f1f5f9;line-height:1.65;">${points.map((pt) => `<li style="margin-bottom:4px;">${pt}</li>`).join("")}</ul>` : `<div class="subtitle">暫無完整季報比率資料</div>`}
+        </div>` : ""}`;
+    }
+
     function openStockDetail(code) {
       const isUs = /^[A-Z.\-^]+$/i.test(code) && !/^\d/.test(code);
       const s = stockMap.get(code) || { code, name: isUs ? code : "", market: isUs ? "美股" : "上市/上櫃", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
@@ -932,6 +1010,8 @@
           <a class="btn-outline" href="https://www.tradingview.com/symbols/${encodeURIComponent(s.code)}/" target="_blank">🕯️ TradingView</a>
         </div>
         ` : `
+        ${buildFinancialSummaryHtml(s)}
+
         <div class="detail-grid">
           <div class="detail-box">
             <div class="detail-label">營業收入 (仟元)</div>
@@ -942,8 +1022,12 @@
             <div class="detail-value">${formatNum(s.netIncome)}</div>
           </div>
           <div class="detail-box">
-            <div class="detail-label">當月營收 YoY</div>
-            <div class="detail-value ${Number(s.monthlyYoY) > 0 ? "up" : Number(s.monthlyYoY) < 0 ? "down" : ""}">${s.monthlyYoY ? s.monthlyYoY + "%" : "-"}</div>
+            <div class="detail-label">毛利率 / 營益率</div>
+            <div class="detail-value">${s.grossMargin ? s.grossMargin + "%" : "-"} / ${s.opMargin ? s.opMargin + "%" : "-"}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-label">稅後純益率</div>
+            <div class="detail-value">${s.netMargin ? s.netMargin + "%" : "-"}</div>
           </div>
         </div>
 
@@ -981,6 +1065,18 @@
       `;
       document.getElementById("stockModal").classList.add("open");
       loadStockKlineInto("tvStockChart", s.code, "stockModalOhlc", "D");
+      if (!isUs && !/^00\d+/.test(s.code) && !s.mainBusiness && !isStaticHost) {
+        fetch(`/api/company-profile?code=${encodeURIComponent(s.code)}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.mainBusiness) {
+              s.mainBusiness = d.mainBusiness;
+              const el = document.getElementById("stockMainBiz");
+              if (el) el.textContent = d.mainBusiness;
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     function setModalKlineTf(code, tf) {
