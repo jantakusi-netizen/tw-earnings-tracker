@@ -28,8 +28,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5543&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5543"
+      "directConfPdf": "",
+      "reportFilename": ""
     }
   },
   {
@@ -61,8 +61,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5475&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5475"
+      "directConfPdf": "",
+      "reportFilename": ""
     }
   },
   {
@@ -94,8 +94,8 @@
         "召開法人說明會之時間：15 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3085&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3085"
+      "directConfPdf": "",
+      "reportFilename": ""
     }
   },
   {
@@ -127,8 +127,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=4702&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=4702"
+      "directConfPdf": "",
+      "reportFilename": "202603_4702_AI1.pdf"
     }
   },
   {
@@ -160,8 +160,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=4406&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=4406"
+      "directConfPdf": "",
+      "reportFilename": ""
     }
   },
   {
@@ -193,8 +193,8 @@
         "召開法人說明會之時間：16 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5301&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5301"
+      "directConfPdf": "",
+      "reportFilename": "202603_5301_AI1.pdf"
     }
   },
   {
@@ -226,8 +226,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3498&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3498"
+      "directConfPdf": "",
+      "reportFilename": "202603_3498_AI1.pdf"
     }
   },
   {
@@ -259,8 +259,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3147&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3147"
+      "directConfPdf": "",
+      "reportFilename": "202603_3147_AI1.pdf"
     }
   },
   {
@@ -292,8 +292,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=8921&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=8921"
+      "directConfPdf": "",
+      "reportFilename": "202603_8921_AI1.pdf"
     }
   },
   {
@@ -323,8 +323,8 @@
         "財務資訊年度月份:115年11月份"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3095&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3095"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/309520261202M001.pdf",
+      "reportFilename": "202603_3095_AI1.pdf"
     }
   },
   {
@@ -356,8 +356,8 @@
         "召開法人說明會之時間：15 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5278&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5278"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/527820261217M001.pdf",
+      "reportFilename": "202603_5278_AI1.pdf"
     }
   },
   {
@@ -389,8 +389,8 @@
         "召開法人說明會之時間：14 時 30 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3284&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3284"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/328420261217M001.pdf",
+      "reportFilename": "202603_3284_AI1.pdf"
     }
   },
   {
@@ -422,8 +422,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=6615&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=6615"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/661520261216M001.pdf",
+      "reportFilename": "202603_6615_AI1.pdf"
     }
   },
   {
@@ -455,8 +455,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2070&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=2070"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/207020261217M001.pdf",
+      "reportFilename": "202603_2070_AI1.pdf"
     }
   },
   {
@@ -488,8 +488,8 @@
         "召開法人說明會之時間：14 時 30 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2064&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=2064"
+      "directConfPdf": "",
+      "reportFilename": "202603_2064_AI1.pdf"
     }
   },
   {
@@ -521,8 +521,8 @@
         "召開法人說明會之時間：14 時 30 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=6840&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=6840"
+      "directConfPdf": "",
+      "reportFilename": "202603_6840_AI1.pdf"
     }
   },
   {
@@ -554,8 +554,8 @@
         "召開法人說明會之時間：14 時 00 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3128&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3128"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/312820261217M002.pdf",
+      "reportFilename": "202603_3128_AI1.pdf"
     }
   },
   {
@@ -587,8 +587,8 @@
         "召開法人說明會之時間：14 時 30 分"
       ],
       "urls": [],
-      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3580&mtype=A",
-      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3580"
+      "directConfPdf": "https://mopsov.twse.com.tw/nas/STR/358020261217M001.pdf",
+      "reportFilename": "202603_3580_AI1.pdf"
     }
   },
   {
