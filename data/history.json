@@ -1,5 +1,302 @@
 [
   {
+    "id": "1151216_184423_5543",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "184423",
+    "code": "5543",
+    "name": "桓鼎-KY",
+    "title": "本公司受邀參加凱基證券舉辦之線上法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/24\r\n1.召開法人說明會之日期：115/12/24\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：線上法人說明會\r\n4.法人說明會擇要訊息：本公司受邀參加凱基證券舉辦之線上法人說明會，於會議中說明本公司經營結果及營運展望。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "2302628.00",
+    "netIncome": "102195.00",
+    "eps": "1.62",
+    "monthlyRevenue": "241540",
+    "monthlyYoY": "-14.137428459706374",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=5543",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/24"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/24",
+        "召開法人說明會之日期：115/12/24",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5543&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5543"
+    }
+  },
+  {
+    "id": "1151216_182301_5475",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "182301",
+    "code": "5475",
+    "name": "德宏",
+    "title": "公告本公司自行舉辦115年度法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/16\r\n1.召開法人說明會之日期：115/12/16\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：TPEx櫃買中心(大都市國際中心大樓)\r\n臺北市中正區羅斯福路二段100號11樓\r\n4.法人說明會擇要訊息：營運概況及財務業務狀況\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "1630840.00",
+    "netIncome": "436608.00",
+    "eps": "3.44",
+    "monthlyRevenue": "405444",
+    "monthlyYoY": "357.2762645914397",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=5475",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/16"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/16",
+        "召開法人說明會之日期：115/12/16",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5475&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5475"
+    }
+  },
+  {
+    "id": "1151216_180336_3085",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "180336",
+    "code": "3085",
+    "name": "新零售",
+    "title": "公告本公司將於115年12月17日召開法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：15 時 00 分 \r\n3.召開法人說明會之地點：台北市內湖區新湖&#12032;路128巷15號6樓\r\n4.法人說明會擇要訊息：公司概況及財務等相關資訊\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "56831.00",
+    "netIncome": "-37527.00",
+    "eps": "-0.70",
+    "monthlyRevenue": "5730",
+    "monthlyYoY": "22.987765614938827",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3085",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：15 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3085&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3085"
+    }
+  },
+  {
+    "id": "1151216_173147_4702",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "173147",
+    "code": "4702",
+    "name": "中美實",
+    "title": "本公司召開115年線上法說會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：線上法說會\r\n4.法人說明會擇要訊息：說明本公司營運狀況\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "52607.00",
+    "netIncome": "144888.00",
+    "eps": "2.00",
+    "monthlyRevenue": "203",
+    "monthlyYoY": "-96.76494023904382",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=4702",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=4702&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=4702"
+    }
+  },
+  {
+    "id": "1151216_161958_4406",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "161958",
+    "code": "4406",
+    "name": "新昕纖",
+    "title": "本公司召開115年度法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：台北市大同區長安西路289號10樓之四,本公司會議室\r\n4.法人說明會擇要訊息：本公司115年度法人說明會\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "122132.00",
+    "netIncome": "-31484.00",
+    "eps": "-0.61",
+    "monthlyRevenue": "3882",
+    "monthlyYoY": "-89.5154756117323",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=4406",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=4406&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=4406"
+    }
+  },
+  {
+    "id": "1151216_161752_5301",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "161752",
+    "code": "5301",
+    "name": "寶得利",
+    "title": "本公司受邀參加元大證券舉辦之線上法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/18\r\n1.召開法人說明會之日期：115/12/18\r\n2.召開法人說明會之時間：16 時 00 分 \r\n3.召開法人說明會之地點：元大證券股務代理部\r\n4.法人說明會擇要訊息：報告本公司營運狀況及未來展望\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "100906.00",
+    "netIncome": "-50940.00",
+    "eps": "-0.84",
+    "monthlyRevenue": "4076",
+    "monthlyYoY": "-83.44435418359058",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=5301",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/18"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/18",
+        "召開法人說明會之日期：115/12/18",
+        "召開法人說明會之時間：16 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5301&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5301"
+    }
+  },
+  {
+    "id": "1151216_161725_3498",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "161725",
+    "code": "3498",
+    "name": "陽程",
+    "title": "本公司受邀參加福邦證券所舉辦之法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/18\r\n1.召開法人說明會之日期：115/12/18\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：福邦證券總公司14樓(台北市中正區忠孝西路一段6號14樓)\r\n4.法人說明會擇要訊息：受邀參加福邦證券舉辦之法人說明會，就本公司已公開之財\r\n務業務資訊作說明。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "2218347.00",
+    "netIncome": "362437.00",
+    "eps": "6.01",
+    "monthlyRevenue": "510528",
+    "monthlyYoY": "331.3786460269713",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3498",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/18"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/18",
+        "召開法人說明會之日期：115/12/18",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3498&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3498"
+    }
+  },
+  {
+    "id": "1151216_161250_3147",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "161250",
+    "code": "3147",
+    "name": "大綜",
+    "title": "本公司受邀參加富邦證券舉辦之法人說明會相關事宜",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/22\r\n1.召開法人說明會之日期：115/12/22\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：台北市大安區仁愛路四段169號15樓(富邦金控大樓)\r\n4.法人說明會擇要訊息：本公司受邀參加富邦證券舉辦之法人說明會，就本公司營運說明。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "13730958.00",
+    "netIncome": "757405.00",
+    "eps": "17.35",
+    "monthlyRevenue": "1969967",
+    "monthlyYoY": "287.88575096530036",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3147",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/22"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/22",
+        "召開法人說明會之日期：115/12/22",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3147&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3147"
+    }
+  },
+  {
+    "id": "1151216_152027_8921",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "152027",
+    "code": "8921",
+    "name": "沈氏",
+    "title": "公告本公司召開法說會相關資訊",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/18\r\n1.召開法人說明會之日期：115/12/18\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：線上法說會\r\n4.法人說明會擇要訊息：本公司受邀參加永豐金證券線上法人說明會\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "481126.00",
+    "netIncome": "-57703.00",
+    "eps": "-0.66",
+    "monthlyRevenue": "79462",
+    "monthlyYoY": "42.40501792114696",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=8921",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/18"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/18",
+        "召開法人說明會之日期：115/12/18",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=8921&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=8921"
+    }
+  },
+  {
     "id": "1151216_151411_3095",
     "market": "上櫃",
     "date": "1151216",
@@ -12,9 +309,287 @@
     "revenue": "524751.00",
     "netIncome": "16423.00",
     "eps": "1.55",
-    "monthlyRevenue": "",
-    "monthlyYoY": "",
-    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3095"
+    "monthlyRevenue": "40339",
+    "monthlyYoY": "-21.040165988098966",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3095",
+    "analysis": {
+      "tag": "📄 財報公告",
+      "isConf": false,
+      "metrics": [],
+      "bullets": [
+        "事實發生日:115/12/16",
+        "發生緣由:依據櫃買中心證櫃監字第1020200506號函辦理,公告本",
+        "公司自結合併財務報表之流動比率、速動比率及負債比率",
+        "財務資訊年度月份:115年11月份"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3095&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3095"
+    }
+  },
+  {
+    "id": "1151216_150813_5278",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "150813",
+    "code": "5278",
+    "name": "尚凡*",
+    "title": "公告本公司受邀參加玉山證券舉辦之法說會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：15 時 00 分 \r\n3.召開法人說明會之地點：105台北市松山區敦化北路315號(玉山銀行第二總部17樓1701會議室)\r\n4.法人說明會擇要訊息：本公司受邀參加玉山證券所舉辦之法人說明會，說明本公司營運概況。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "2159918.00",
+    "netIncome": "482011.00",
+    "eps": "1.26",
+    "monthlyRevenue": "500676",
+    "monthlyYoY": "28.135005028906615",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=5278",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：15 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=5278&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=5278"
+    }
+  },
+  {
+    "id": "1151216_145343_3284",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "145343",
+    "code": "3284",
+    "name": "太普高",
+    "title": "本公司受邀參加永豐金證券舉辦之線上法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 30 分 \r\n3.召開法人說明會之地點：線上法人說明會\r\n4.法人說明會擇要訊息：本公司受邀參加永豐金證券舉辦之線上法人說明會，說明本公司營運狀況。\r\n5.其他應敘明事項：本次法人說明會報名請洽永豐金證券鄒小姐 02-2382-8166，E-mail:ECM@sinopac.com。\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "616010.00",
+    "netIncome": "86139.00",
+    "eps": "0.80",
+    "monthlyRevenue": "68711",
+    "monthlyYoY": "27.41483857807777",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3284",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 30 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3284&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3284"
+    }
+  },
+  {
+    "id": "1151216_141519_6615",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "141519",
+    "code": "6615",
+    "name": "慧智",
+    "title": "慧智基因受邀參加福邦證券所舉辦之法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：線上法說會\r\n4.法人說明會擇要訊息：本公司受邀參加福邦證券舉辦之法人說明會，說明公司營運現況及所屬產業概況及展望。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "284693.00",
+    "netIncome": "45980.00",
+    "eps": "2.13",
+    "monthlyRevenue": "30683",
+    "monthlyYoY": "-0.5671138764663944",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=6615",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=6615&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=6615"
+    }
+  },
+  {
+    "id": "1151216_141206_2070",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "141206",
+    "code": "2070",
+    "name": "精湛",
+    "title": "公告本公司受邀法人說明會之相關訊息",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：webex線上會議\r\n4.法人說明會擇要訊息：受邀參加福邦證券舉辦線上法人說明會，就本公司已公開之財務業務資訊作說明。\r\n5.其他應敘明事項：無\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "601445.00",
+    "netIncome": "105611.00",
+    "eps": "2.62",
+    "monthlyRevenue": "81463",
+    "monthlyYoY": "34.51174003500545",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=2070",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2070&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=2070"
+    }
+  },
+  {
+    "id": "1151216_141030_2064",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "141030",
+    "code": "2064",
+    "name": "晉椿",
+    "title": "本公司受邀參加華南永昌綜合證券所舉辦之線上法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/18\r\n1.召開法人說明會之日期：115/12/18\r\n2.召開法人說明會之時間：14 時 30 分 \r\n3.召開法人說明會之地點：線上法說會\r\n4.法人說明會擇要訊息：本公司受邀參加華南永昌綜合證券舉辦之線上法人說明會，說明本公司之營運概況及財務業務相關資訊。\r\n5.其他應敘明事項：完整財務業務資訊請至公開資訊觀測站之法人說明會項目下查閱。\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "1310225.00",
+    "netIncome": "7950.00",
+    "eps": "0.11",
+    "monthlyRevenue": "147171",
+    "monthlyYoY": "-7.106608596856656",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=2064",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/18"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/18",
+        "召開法人說明會之日期：115/12/18",
+        "召開法人說明會之時間：14 時 30 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2064&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=2064"
+    }
+  },
+  {
+    "id": "1151216_135216_6840",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "135216",
+    "code": "6840",
+    "name": "東研信超",
+    "title": "本公司受邀參加凱基證券舉辦之法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/18\r\n1.召開法人說明會之日期：115/12/18\r\n2.召開法人說明會之時間：14 時 30 分 \r\n3.召開法人說明會之地點：凱基證券12樓A廳 (台北市中山區明水路700號12樓)\r\n4.法人說明會擇要訊息：本公司受邀參加凱基證券舉辦之法人說明會\r\n5.其他應敘明事項：相關資料請至公開資訊觀測站之法人說明會一欄表或法說會項下查閱。\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "751508.00",
+    "netIncome": "38993.00",
+    "eps": "1.28",
+    "monthlyRevenue": "91166",
+    "monthlyYoY": "12.625701084673732",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=6840",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/18"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/18",
+        "召開法人說明會之日期：115/12/18",
+        "召開法人說明會之時間：14 時 30 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=6840&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=6840"
+    }
+  },
+  {
+    "id": "1151216_134158_3128",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "134158",
+    "code": "3128",
+    "name": "昇銳",
+    "title": "本公司受邀參加國票綜合證券舉辦之線上法人說明會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 00 分 \r\n3.召開法人說明會之地點：線上法人說明會\r\n4.法人說明會擇要訊息：本公司受邀參加國票綜合證券舉辦之線上法人說明會，說明本公司營運狀況。\r\n5.其他應敘明事項：相關資訊請洽國票綜合證券\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "665039.00",
+    "netIncome": "13985.00",
+    "eps": "0.26",
+    "monthlyRevenue": "60272",
+    "monthlyYoY": "-32.059562860009244",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3128",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 00 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3128&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3128"
+    }
+  },
+  {
+    "id": "1151216_104852_3580",
+    "market": "上櫃",
+    "date": "1151216",
+    "time": "104852",
+    "code": "3580",
+    "name": "友威科",
+    "title": "公告本公司受邀參加元大證券舉辦之法說會",
+    "summary": "符合條款第四條第XX款：12\r\n事實發生日：115/12/17\r\n1.召開法人說明會之日期：115/12/17\r\n2.召開法人說明會之時間：14 時 30 分 \r\n3.召開法人說明會之地點：元大金控大樓6樓會議室(台北市敦化南路一段66號)\r\n4.法人說明會擇要訊息：本公司受邀參加由元大證券主辦之法說會，說明本公司之營運概況、財務及業務相關資訊。\r\n5.其他應敘明事項：無。\r\n完整財務業務資訊請至公開資訊觀測站之法人說明會一覽表或法說會項目下查閱。",
+    "isEarnings": true,
+    "revenue": "339657.00",
+    "netIncome": "69896.00",
+    "eps": "1.77",
+    "monthlyRevenue": "46472",
+    "monthlyYoY": "61.68673022058312",
+    "mopsUrl": "https://mops.twse.com.tw/mops/web/t05st01?co_id=3580",
+    "analysis": {
+      "tag": "🎤 法說會",
+      "isConf": true,
+      "metrics": [
+        "日期: 115/12/17"
+      ],
+      "bullets": [
+        "符合條款第四條第XX款：12",
+        "事實發生日：115/12/17",
+        "召開法人說明會之日期：115/12/17",
+        "召開法人說明會之時間：14 時 30 分"
+      ],
+      "urls": [],
+      "ebookPdfUrl": "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=3580&mtype=A",
+      "confPdfUrl": "https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=3580"
+    }
   },
   {
     "id": "1151215_174751_3664",
