@@ -269,7 +269,40 @@ function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收|法說會|法人說明會|業績發表會/.test(title);
 }
 
-function analyzeAnnouncement(m) {
+async function fetchCompanyPdfInfo(code) {
+  const rocYear = new Date().getFullYear() - 1911;
+  const out = { directConfPdf: "", reportFilename: "" };
+  try {
+    const r1 = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+      body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}&year=${rocYear}`,
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r1.ok) {
+      const html = await r1.text();
+      const m = html.match(/href=['"](\/nas\/STR\/[^'"]+\.pdf)['"]/i);
+      if (m) out.directConfPdf = `https://mopsov.twse.com.tw${m[1]}`;
+    }
+  } catch {}
+  try {
+    const r2 = await fetch("https://doc.twse.com.tw/server-java/t57sb01", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+      body: `id=&key=&step=1&co_id=${encodeURIComponent(code)}&year=${rocYear}&seamon=&mtype=A&dtype=`,
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r2.ok) {
+      const buf = await r2.arrayBuffer();
+      const html = new TextDecoder("big5").decode(buf);
+      const allFiles = [...html.matchAll(/readfile2\("A","[^"]+","([^"]+_AI1\.pdf)"\)/gi)].map((x) => x[1]);
+      if (allFiles.length) out.reportFilename = allFiles[allFiles.length - 1];
+    }
+  } catch {}
+  return out;
+}
+
+function analyzeAnnouncement(m, pdfInfo = {}) {
   const text = String(m.summary || "").replace(/\r\n/g, "\n");
   const title = String(m.title || "");
   const isConf = /法說會|法人說明會|業績發表會/.test(title);
@@ -294,8 +327,8 @@ function analyzeAnnouncement(m) {
   const tag = isConf ? "🎤 法說會" : (/創新高|成長|增加/.test(title + text) ? "📈 業績成長" : /虧損|衰退|更正/.test(title + text) ? "⚠️ 重點關注" : "📄 財報公告");
   return {
     tag, isConf, metrics, bullets, urls,
-    ebookPdfUrl: `https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=${encodeURIComponent(m.code)}&mtype=A`,
-    confPdfUrl: `https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=${encodeURIComponent(m.code)}`,
+    directConfPdf: pdfInfo.directConfPdf || "",
+    reportFilename: pdfInfo.reportFilename || "",
   };
 }
 
@@ -544,6 +577,15 @@ async function refreshAllData() {
     }
   }
 
+  const pdfCache = new Map();
+  const earnCodes = [...new Set(announcements.filter((a) => a.isEarnings).map((a) => a.code))].slice(0, 15);
+  for (const code of earnCodes) {
+    pdfCache.set(code, await fetchCompanyPdfInfo(code));
+  }
+  for (const a of announcements) {
+    if (a.isEarnings) a.analysis = analyzeAnnouncement(a, pdfCache.get(a.code) || {});
+  }
+
   announcements.sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
 
   const historyMap = new Map();
@@ -608,8 +650,8 @@ function buildNotificationText(data, cfg, isTest = false) {
   const lines = sample.map((m) => {
     const a = m.analysis || analyzeAnnouncement(m);
     const hl = a.metrics.length ? `\n  📌 劃重點: ${a.metrics.join(" | ")}` : (a.bullets[0] ? `\n  📌 劃重點: ${a.bullets[0]}` : "");
-    const pdfLink = a.isConf ? a.confPdfUrl : a.ebookPdfUrl;
-    return `• [${m.market}] ${m.code} ${m.name} (${a.tag}) | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}${hl}\n  📑 簡報/財報PDF: ${pdfLink}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}`;
+    const pdfLine = a.directConfPdf ? `\n  🎤 法說簡報PDF直連: ${a.directConfPdf}` : "";
+    return `• [${m.market}] ${m.code} ${m.name} (${a.tag}) | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}${hl}${pdfLine}\n  📑 看財報PDF與K線: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}`;
   });
   if (latestItems.length > sample.length) {
     lines.push(`...還有 ${latestItems.length - sample.length} 筆，請至儀表板查看完整清單。`);

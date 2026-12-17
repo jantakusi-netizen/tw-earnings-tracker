@@ -724,6 +724,80 @@
       return s;
     }
 
+    function submitPostNewTab(action, fields) {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = action;
+      form.target = "_blank";
+      form.style.display = "none";
+      for (const [k, v] of Object.entries(fields)) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = k;
+        input.value = v;
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+      document.body.removeChild(form);
+    }
+
+    function openTwseReportPdf(code, filename, evt) {
+      if (evt) evt.stopPropagation();
+      const rocYear = String(new Date().getFullYear() - 1911);
+      if (filename) {
+        submitPostNewTab("https://doc.twse.com.tw/server-java/t57sb01", {
+          step: "9",
+          kind: "A",
+          co_id: code,
+          filename: filename,
+        });
+      } else {
+        submitPostNewTab("https://doc.twse.com.tw/server-java/t57sb01", {
+          id: "",
+          key: "",
+          step: "1",
+          co_id: code,
+          year: rocYear,
+          seamon: "",
+          mtype: "A",
+          dtype: "",
+        });
+      }
+    }
+
+    function openMopsConfPdf(code, directUrl, evt) {
+      if (evt) evt.stopPropagation();
+      if (directUrl) {
+        window.open(directUrl, "_blank");
+        return;
+      }
+      const rocYear = String(new Date().getFullYear() - 1911);
+      submitPostNewTab("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
+        encodeURIComponent: "1",
+        step: "1",
+        firstin: "1",
+        off: "1",
+        TYPEK: "all",
+        co_id: code,
+        year: rocYear,
+      });
+    }
+
+    function openMopsNews(code, evt) {
+      if (evt) evt.stopPropagation();
+      const rocYear = String(new Date().getFullYear() - 1911);
+      submitPostNewTab("https://mopsov.twse.com.tw/mops/web/ajax_t05st01", {
+        encodeURIComponent: "1",
+        step: "1",
+        firstin: "1",
+        off: "1",
+        TYPEK: "all",
+        co_id: code,
+        year: rocYear,
+      });
+    }
+
     function clientAnalyze(m) {
       if (m.analysis) return m.analysis;
       const text = String(m.summary || "").replace(/\r\n/g, "\n");
@@ -742,13 +816,16 @@
         metrics,
         bullets: rawLines.slice(0, 3),
         urls,
-        ebookPdfUrl: `https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=${encodeURIComponent(m.code)}&mtype=A`,
-        confPdfUrl: `https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=${encodeURIComponent(m.code)}`,
+        directConfPdf: "",
+        reportFilename: "",
       };
     }
 
     function renderAnalysisBlock(m) {
       const a = clientAnalyze(m);
+      const safeCode = escapeHtml(m.code);
+      const safeFile = escapeHtml(a.reportFilename || "");
+      const safeConfUrl = escapeHtml(a.directConfPdf || "");
       return `
         <div style="margin-top:8px;padding:10px 12px;background:rgba(56,189,248,0.06);border-left:3px solid var(--amber);border-radius:6px;">
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">
@@ -757,8 +834,8 @@
           </div>
           ${a.bullets.length ? `<ul style="margin:4px 0 8px 18px;padding:0;font-size:0.83rem;color:#e2e8f0;">${a.bullets.map((b) => `<li style="margin-bottom:3px;">${highlightKeywords(b)}</li>`).join("")}</ul>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <a class="pill-btn" href="${a.ebookPdfUrl}" target="_blank" onclick="event.stopPropagation()">📑 財報電子書 PDF</a>
-            <a class="pill-btn" href="${a.confPdfUrl}" target="_blank" onclick="event.stopPropagation()">🎤 法說會簡報 PDF</a>
+            <button type="button" class="pill-btn" onclick="openTwseReportPdf('${safeCode}', '${safeFile}', event)">📑 ${a.reportFilename ? "下載最新財報 PDF" : "財報電子書 PDF 清單"}</button>
+            <button type="button" class="pill-btn" onclick="openMopsConfPdf('${safeCode}', '${safeConfUrl}', event)">🎤 ${a.directConfPdf ? "直接開啟法說簡報 PDF" : "法說會簡報 PDF"}</button>
             ${a.urls.map((u, idx) => `<a class="pill-btn" href="${escapeHtml(u)}" target="_blank" onclick="event.stopPropagation()">🔗 原文附件 ${idx + 1}</a>`).join("")}
           </div>
         </div>`;
@@ -870,7 +947,9 @@
         </div>
 
         <div class="ext-links">
-          <a class="btn-outline" href="https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(s.code)}" target="_blank">📄 MOPS 公開資訊觀測站</a>
+          <button type="button" class="btn-outline" style="border-color:var(--amber);color:var(--amber);" onclick="openTwseReportPdf('${escapeHtml(s.code)}', '', event)">📑 財報電子書 PDF</button>
+          <button type="button" class="btn-outline" style="border-color:var(--accent);color:var(--accent);" onclick="openMopsConfPdf('${escapeHtml(s.code)}', '', event)">🎤 法說會簡報 PDF</button>
+          <button type="button" class="btn-outline" onclick="openMopsNews('${escapeHtml(s.code)}', event)">📄 MOPS 重訊列表</button>
           <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市走勢</a>
           <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo 財報</a>
         </div>
