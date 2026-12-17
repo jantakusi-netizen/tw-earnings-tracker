@@ -269,22 +269,87 @@ function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收|法說會|法人說明會|業績發表會/.test(title);
 }
 
-async function fetchCompanyPdfInfo(code) {
-  const rocYear = new Date().getFullYear() - 1911;
-  const out = { directConfPdf: "", reportFilename: "" };
-  try {
-    const r1 = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
-      body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}&year=${rocYear}`,
-      signal: AbortSignal.timeout(12000),
-    });
-    if (r1.ok) {
-      const html = await r1.text();
-      const m = html.match(/href=['"](\/nas\/STR\/[^'"]+\.pdf)['"]/i);
-      if (m) out.directConfPdf = `https://mopsov.twse.com.tw${m[1]}`;
+function makeMopsStrPdfUrl(fileName) {
+  if (!fileName) return "";
+  return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
+}
+
+async function fetchAllConferences() {
+  const now = new Date();
+  const tasks = [];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const rocY = d.getFullYear() - 1911;
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    for (const tk of [{ market: "上市", typek: "sii" }, { market: "上櫃", typek: "otc" }]) {
+      tasks.push({ rocY, mo, ...tk });
     }
-  } catch {}
+  }
+  const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const byStock = {};
+  const allList = [];
+  const seenKey = new Set();
+  const results = await Promise.allSettled(
+    tasks.map(async (t) => {
+      const res = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb02_1", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+        body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=${t.typek}&year=${t.rocY}&month=${t.mo}&co_id=`,
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) return [];
+      const html = await res.text();
+      const rows = [...html.matchAll(/<tr[^>]*data-type='body'[^>]*>([\s\S]*?)<\/tr>/gi)];
+      const parsed = [];
+      for (const m of rows) {
+        const tds = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((x) => x[1]);
+        if (tds.length < 8) continue;
+        const code = strip(tds[0]), name = strip(tds[1]), date = strip(tds[2]), time = strip(tds[3]);
+        const location = strip(tds[4]), summary = strip(tds[5]);
+        const pdfCh = tds[6].match(/([0-9A-Za-z_]+\.pdf)/i)?.[1] || "";
+        const pdfEn = tds[7].match(/([0-9A-Za-z_]+\.pdf)/i)?.[1] || "";
+        if (!code) continue;
+        parsed.push({ code, name, market: t.market, date, time, location, summary, pdfCh, pdfEn, pdfChUrl: makeMopsStrPdfUrl(pdfCh), pdfEnUrl: makeMopsStrPdfUrl(pdfEn) });
+      }
+      return parsed;
+    })
+  );
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const item of r.value) {
+      const key = `${item.code}_${item.date}_${item.pdfCh}`;
+      if (seenKey.has(key)) continue;
+      seenKey.add(key);
+      allList.push(item);
+      if (item.pdfChUrl && (!byStock[item.code] || item.date.localeCompare(byStock[item.code].date) > 0)) {
+        byStock[item.code] = item;
+      }
+    }
+  }
+  allList.sort((a, b) => b.date.localeCompare(a.date));
+  return { byStock, list: allList.slice(0, 350) };
+}
+
+async function fetchCompanyPdfInfo(code, confByStock = {}) {
+  const rocYear = new Date().getFullYear() - 1911;
+  const out = { directConfPdf: confByStock[code]?.pdfChUrl || "", reportFilename: "" };
+  if (!out.directConfPdf) {
+    for (const yr of [rocYear, rocYear - 1]) {
+      try {
+        const r1 = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+          body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}&year=${yr}`,
+          signal: AbortSignal.timeout(12000),
+        });
+        if (r1.ok) {
+          const html = await r1.text();
+          const fn = html.match(/([0-9A-Za-z_]+\.pdf)/i)?.[1];
+          if (fn) { out.directConfPdf = makeMopsStrPdfUrl(fn); break; }
+        }
+      } catch {}
+    }
+  }
   try {
     const r2 = await fetch("https://doc.twse.com.tw/server-java/t57sb01", {
       method: "POST",
@@ -577,10 +642,20 @@ async function refreshAllData() {
     }
   }
 
+  const confData = await fetchAllConferences();
+  for (const [code, conf] of Object.entries(confData.byStock)) {
+    if (financials[code]) {
+      financials[code].confPdfUrl = conf.pdfChUrl;
+      financials[code].confPdfEnUrl = conf.pdfEnUrl;
+      financials[code].confDate = conf.date;
+      financials[code].confSummary = conf.summary;
+    }
+  }
+
   const pdfCache = new Map();
   const earnCodes = [...new Set(announcements.filter((a) => a.isEarnings).map((a) => a.code))].slice(0, 15);
   for (const code of earnCodes) {
-    pdfCache.set(code, await fetchCompanyPdfInfo(code));
+    pdfCache.set(code, await fetchCompanyPdfInfo(code, confData.byStock));
   }
   for (const a of announcements) {
     if (a.isEarnings) a.analysis = analyzeAnnouncement(a, pdfCache.get(a.code) || {});
@@ -610,6 +685,7 @@ async function refreshAllData() {
     stockKlines: Object.keys(stockKlines).length ? stockKlines : (prevCache.stockKlines || {}),
     usData,
     revenueHighs,
+    conferences: confData.list.length ? confData.list : (prevCache.conferences || []),
     announcements: announcements.length ? announcements : (prevCache.announcements || []),
     history,
     financialsList: Object.values(financials),
@@ -805,6 +881,68 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  // Direct inline PDF resolver for financial report (zero intermediate page!)
+  if (urlObj.pathname === "/api/pdf/report") {
+    try {
+      const code = (urlObj.searchParams.get("code") || "").trim();
+      let filename = (urlObj.searchParams.get("file") || "").trim();
+      if (!filename) {
+        const info = await fetchCompanyPdfInfo(code);
+        filename = info.reportFilename;
+      }
+      if (!filename) {
+        const rocYear = new Date().getFullYear() - 1911;
+        for (const yr of [rocYear, rocYear - 1]) {
+          const r = await fetch("https://doc.twse.com.tw/server-java/t57sb01", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+            body: `id=&key=&step=1&co_id=${encodeURIComponent(code)}&year=${yr}&seamon=&mtype=A&dtype=`,
+          });
+          const html = new TextDecoder("big5").decode(await r.arrayBuffer());
+          const all = [...html.matchAll(/readfile2\("A","[^"]+","([^"]+\.pdf)"\)/gi)].map((x) => x[1]);
+          if (all.length) { filename = all[all.length - 1]; break; }
+        }
+      }
+      if (filename) {
+        const step9 = await fetch(`https://doc.twse.com.tw/server-java/t57sb01?step=9&kind=A&co_id=${encodeURIComponent(code)}&filename=${encodeURIComponent(filename)}`, {
+          headers: { "User-Agent": "Mozilla/5.0" },
+        });
+        const html9 = new TextDecoder("big5").decode(await step9.arrayBuffer());
+        const pdfPath = html9.match(/href=['"](\/pdf\/[^'"]+\.pdf)['"]/i)?.[1];
+        if (pdfPath) {
+          res.writeHead(302, { Location: `https://doc.twse.com.tw${pdfPath}` });
+          res.end();
+          return;
+        }
+      }
+      res.writeHead(302, { Location: `https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=${encodeURIComponent(code)}&SYEAR=${new Date().getFullYear()}&SSEASON=3&REPORT_ID=C` });
+      res.end();
+    } catch (err) {
+      res.writeHead(500);
+      res.end(err.message);
+    }
+    return;
+  }
+
+  // Direct inline PDF resolver for investor conference presentation
+  if (urlObj.pathname === "/api/pdf/conf") {
+    try {
+      const code = (urlObj.searchParams.get("code") || "").trim();
+      const info = await fetchCompanyPdfInfo(code);
+      if (info.directConfPdf) {
+        res.writeHead(302, { Location: info.directConfPdf });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(`<script>alert("該公司 (${code}) 近兩年尚未上傳法說會簡報 PDF 檔");window.close();</script>`);
+    } catch (err) {
+      res.writeHead(500);
+      res.end(err.message);
     }
     return;
   }

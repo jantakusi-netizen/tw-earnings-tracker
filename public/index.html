@@ -357,6 +357,7 @@
         <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
         <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
         <button class="tab" data-tab="revHighs" onclick="switchTab('revHighs')" style="border-color:rgba(251,191,36,0.4);">🏆 營收創新高 (11月起)</button>
+        <button class="tab" data-tab="conferences" onclick="switchTab('conferences')" style="border-color:rgba(0,245,212,0.4);">🎤 法說會簡報 PDF</button>
         <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收／法說 (<span id="tabEarnCount">0</span>)</button>
         <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>
       </div>
@@ -702,6 +703,7 @@
           <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
           <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
           <button class="tab" data-tab="revHighs" onclick="switchTab('revHighs')" style="border-color:rgba(251,191,36,0.4);">🏆 營收創新高 (11月起)</button>
+          <button class="tab" data-tab="conferences" onclick="switchTab('conferences')" style="border-color:rgba(0,245,212,0.4);">🎤 法說會簡報 PDF</button>
           <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收／法說 (<span id="tabEarnCount">0</span>)</button>
           <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>`;
         marketSel.style.display = "inline-block";
@@ -742,46 +744,44 @@
       document.body.removeChild(form);
     }
 
+    function getStockYearSeason(code) {
+      const s = stockMap.get(code) || {};
+      const rawY = Number(s.year);
+      const adYear = rawY ? (rawY < 1911 ? rawY + 1911 : rawY) : new Date().getFullYear();
+      const season = s.season ? String(s.season).replace(/\D/g, "") || "3" : "3";
+      return { adYear, season };
+    }
+
+    function openDirectFullReport(code, evt) {
+      if (evt) evt.stopPropagation();
+      const { adYear, season } = getStockYearSeason(code);
+      window.open(`https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=${encodeURIComponent(code)}&SYEAR=${adYear}&SSEASON=${season}&REPORT_ID=C`, "_blank");
+    }
+
     function openTwseReportPdf(code, filename, evt) {
       if (evt) evt.stopPropagation();
-      const rocYear = String(new Date().getFullYear() - 1911);
-      if (filename) {
-        submitPostNewTab("https://doc.twse.com.tw/server-java/t57sb01", {
-          step: "9",
-          kind: "A",
-          co_id: code,
-          filename: filename,
-        });
-      } else {
-        submitPostNewTab("https://doc.twse.com.tw/server-java/t57sb01", {
-          id: "",
-          key: "",
-          step: "1",
-          co_id: code,
-          year: rocYear,
-          seamon: "",
-          mtype: "A",
-          dtype: "",
-        });
+      if (!isStaticHost) {
+        window.open(`/api/pdf/report?code=${encodeURIComponent(code)}&file=${encodeURIComponent(filename || "")}`, "_blank");
+        return;
       }
+      const { adYear, season } = getStockYearSeason(code);
+      const exactFile = filename || `${adYear}0${season}_${code}_AI1.pdf`;
+      window.open(`https://doc.twse.com.tw/server-java/t57sb01?step=9&kind=A&co_id=${encodeURIComponent(code)}&filename=${encodeURIComponent(exactFile)}`, "_blank");
     }
 
     function openMopsConfPdf(code, directUrl, evt) {
       if (evt) evt.stopPropagation();
-      if (directUrl) {
-        window.open(directUrl, "_blank");
+      const s = stockMap.get(code) || {};
+      const finalUrl = directUrl || s.confPdfUrl || "";
+      if (finalUrl) {
+        window.open(finalUrl, "_blank");
         return;
       }
-      const rocYear = String(new Date().getFullYear() - 1911);
-      submitPostNewTab("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
-        encodeURIComponent: "1",
-        step: "1",
-        firstin: "1",
-        off: "1",
-        TYPEK: "all",
-        co_id: code,
-        year: rocYear,
-      });
+      if (!isStaticHost) {
+        window.open(`/api/pdf/conf?code=${encodeURIComponent(code)}`, "_blank");
+        return;
+      }
+      alert(`該公司 (${code}) 近半年尚未上傳法說會簡報 PDF 檔`);
     }
 
     function openMopsNews(code, evt) {
@@ -834,8 +834,9 @@
           </div>
           ${a.bullets.length ? `<ul style="margin:4px 0 8px 18px;padding:0;font-size:0.83rem;color:#e2e8f0;">${a.bullets.map((b) => `<li style="margin-bottom:3px;">${highlightKeywords(b)}</li>`).join("")}</ul>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button type="button" class="pill-btn" onclick="openTwseReportPdf('${safeCode}', '${safeFile}', event)">📑 ${a.reportFilename ? "下載最新財報 PDF" : "財報電子書 PDF 清單"}</button>
-            <button type="button" class="pill-btn" onclick="openMopsConfPdf('${safeCode}', '${safeConfUrl}', event)">🎤 ${a.directConfPdf ? "直接開啟法說簡報 PDF" : "法說會簡報 PDF"}</button>
+            <button type="button" class="pill-btn" onclick="openDirectFullReport('${safeCode}', event)">📊 直開正式財報全文 (免查詢)</button>
+            <button type="button" class="pill-btn" onclick="openTwseReportPdf('${safeCode}', '${safeFile}', event)">📥 下載財報 PDF</button>
+            ${(safeConfUrl || (stockMap.get(m.code)?.confPdfUrl)) ? `<button type="button" class="pill-btn" style="border-color:var(--accent);color:var(--accent);" onclick="openMopsConfPdf('${safeCode}', '${safeConfUrl}', event)">🎤 直接下載法說簡報 PDF</button>` : ""}
             ${a.urls.map((u, idx) => `<a class="pill-btn" href="${escapeHtml(u)}" target="_blank" onclick="event.stopPropagation()">🔗 原文附件 ${idx + 1}</a>`).join("")}
           </div>
         </div>`;
@@ -947,12 +948,20 @@
         </div>
 
         <div class="ext-links">
-          <button type="button" class="btn-outline" style="border-color:var(--amber);color:var(--amber);" onclick="openTwseReportPdf('${escapeHtml(s.code)}', '', event)">📑 財報電子書 PDF</button>
-          <button type="button" class="btn-outline" style="border-color:var(--accent);color:var(--accent);" onclick="openMopsConfPdf('${escapeHtml(s.code)}', '', event)">🎤 法說會簡報 PDF</button>
-          <button type="button" class="btn-outline" onclick="openMopsNews('${escapeHtml(s.code)}', event)">📄 MOPS 重訊列表</button>
-          <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市走勢</a>
-          <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo 財報</a>
+          <button type="button" class="btn-outline" style="border-color:var(--amber);color:var(--amber);" onclick="openDirectFullReport('${escapeHtml(s.code)}', event)">📊 直開正式財報全文 (免查詢)</button>
+          <button type="button" class="btn-outline" onclick="openTwseReportPdf('${escapeHtml(s.code)}', '', event)">📥 財報 PDF 檔</button>
+          ${s.confPdfUrl
+            ? `<a class="btn-outline" style="border-color:var(--accent);color:var(--accent);font-weight:700;" href="${escapeHtml(s.confPdfUrl)}" target="_blank">🎤 直接下載法說簡報 PDF (${escapeHtml(s.confDate || "最新")})</a>`
+            : `<button type="button" class="btn-outline" style="opacity:0.65;" onclick="openMopsConfPdf('${escapeHtml(s.code)}', '', event)">🎤 法說簡報 PDF (近半年無)</button>`}
+          ${s.confPdfEnUrl ? `<a class="btn-outline" href="${escapeHtml(s.confPdfEnUrl)}" target="_blank">🎤 英文法說簡報 PDF</a>` : ""}
+          <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市</a>
+          <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo</a>
         </div>
+        ${s.confSummary ? `
+        <div style="margin-bottom:14px;padding:10px 14px;background:rgba(0,245,212,0.06);border-left:3px solid var(--accent);border-radius:8px;font-size:0.86rem;">
+          <strong style="color:var(--accent);">🎤 最新法說會重點 (${escapeHtml(s.confDate)})：</strong>
+          <div style="margin-top:4px;color:#e2e8f0;">${highlightKeywords(s.confSummary)}</div>
+        </div>` : ""}
         `}
 
         <div class="section-title">📰 近期財報、法說會與重點劃線 (${relatedNews.length} 筆)</div>
@@ -1367,6 +1376,47 @@
       const market = document.getElementById("marketFilter").value;
       const date = document.getElementById("dateFilter").value;
       const wrap = document.getElementById("tableWrap");
+
+      if (currentTab === "conferences") {
+        const list = (store.conferences || []).filter((c) => {
+          if (market !== "ALL" && c.market !== market) return false;
+          if (q && !`${c.code} ${c.name} ${c.summary} ${c.location}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!list.length) {
+          wrap.innerHTML = `<div class="empty">正在載入近期法說會與簡報 PDF 資料，請稍候...</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>自選</th><th>法說日期</th><th>市場</th><th>公司（點擊看詳情）</th><th>法說會重點內容劃線</th><th>直接下載簡報 PDF</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((c) => {
+                const star = isWatched(c.code) ? "★" : "☆";
+                return `
+                  <tr class="clickable" onclick="openStockDetail('${escapeHtml(c.code)}')">
+                    <td onclick="toggleWatch('${escapeHtml(c.code)}', event)" style="font-size:1.1rem;color:var(--amber);text-align:center;">${star}</td>
+                    <td class="num">${escapeHtml(c.date)}<br><span class="subtitle">${escapeHtml(c.time)}</span></td>
+                    <td><span class="badge ${c.market === "上市" ? "badge-l" : "badge-o"}">${c.market}</span></td>
+                    <td><strong>${escapeHtml(c.code)}</strong><br>${escapeHtml(c.name)}</td>
+                    <td>
+                      <div style="font-size:0.85rem;color:#e2e8f0;max-width:480px;">${highlightKeywords(c.summary || "無摘要說明")}</div>
+                      <div class="subtitle" style="margin-top:3px;">📍 ${escapeHtml(c.location || "")}</div>
+                    </td>
+                    <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+                      ${c.pdfChUrl ? `<a class="pill-btn" style="border-color:var(--accent);color:var(--accent);display:inline-block;margin-bottom:4px;" href="${escapeHtml(c.pdfChUrl)}" target="_blank">📥 中文簡報 PDF</a><br>` : `<span class="subtitle">尚未上傳</span>`}
+                      ${c.pdfEnUrl ? `<a class="pill-btn" style="display:inline-block;" href="${escapeHtml(c.pdfEnUrl)}" target="_blank">📥 英文簡報 PDF</a>` : ""}
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+        return;
+      }
 
       if (currentTab === "revHighs") {
         const rh = store.revenueHighs || {};

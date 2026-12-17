@@ -308,22 +308,110 @@ function isEarningsAnnouncement(title) {
   return /財務報告|財報|自結|損益|盈餘|營收|法說會|法人說明會|業績發表會/.test(title);
 }
 
-async function fetchCompanyPdfInfo(code) {
-  const rocYear = new Date().getFullYear() - 1911;
-  const out = { directConfPdf: "", reportFilename: "" };
-  try {
-    const r1 = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
-      body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}&year=${rocYear}`,
-      signal: AbortSignal.timeout(12000),
-    });
-    if (r1.ok) {
-      const html = await r1.text();
-      const m = html.match(/href=['"](\/nas\/STR\/[^'"]+\.pdf)['"]/i);
-      if (m) out.directConfPdf = `https://mopsov.twse.com.tw${m[1]}`;
+function makeMopsStrPdfUrl(fileName) {
+  if (!fileName) return "";
+  return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
+}
+
+async function fetchAllConferences() {
+  const now = new Date();
+  const tasks = [];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const rocY = d.getFullYear() - 1911;
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    for (const tk of [
+      { market: "上市", typek: "sii" },
+      { market: "上櫃", typek: "otc" },
+    ]) {
+      tasks.push({ rocY, mo, ...tk });
     }
-  } catch {}
+  }
+
+  const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const byStock = {};
+  const allList = [];
+  const seenKey = new Set();
+
+  const results = await Promise.allSettled(
+    tasks.map(async (t) => {
+      const res = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb02_1", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+        body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=${t.typek}&year=${t.rocY}&month=${t.mo}&co_id=`,
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) return [];
+      const html = await res.text();
+      const rows = [...html.matchAll(/<tr[^>]*data-type='body'[^>]*>([\s\S]*?)<\/tr>/gi)];
+      const parsed = [];
+      for (const m of rows) {
+        const tds = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((x) => x[1]);
+        if (tds.length < 8) continue;
+        const code = strip(tds[0]);
+        const name = strip(tds[1]);
+        const date = strip(tds[2]);
+        const time = strip(tds[3]);
+        const location = strip(tds[4]);
+        const summary = strip(tds[5]);
+        const pdfCh = tds[6].match(/([0-9A-Za-z_]+\.pdf)/i)?.[1] || "";
+        const pdfEn = tds[7].match(/([0-9A-Za-z_]+\.pdf)/i)?.[1] || "";
+        if (!code) continue;
+        parsed.push({
+          code,
+          name,
+          market: t.market,
+          date,
+          time,
+          location,
+          summary,
+          pdfCh,
+          pdfEn,
+          pdfChUrl: makeMopsStrPdfUrl(pdfCh),
+          pdfEnUrl: makeMopsStrPdfUrl(pdfEn),
+        });
+      }
+      return parsed;
+    })
+  );
+
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const item of r.value) {
+      const key = `${item.code}_${item.date}_${item.pdfCh}`;
+      if (seenKey.has(key)) continue;
+      seenKey.add(key);
+      allList.push(item);
+      if (item.pdfChUrl) {
+        if (!byStock[item.code] || item.date.localeCompare(byStock[item.code].date) > 0) {
+          byStock[item.code] = item;
+        }
+      }
+    }
+  }
+
+  allList.sort((a, b) => b.date.localeCompare(a.date));
+  return { byStock, list: allList.slice(0, 350) };
+}
+
+async function fetchCompanyPdfInfo(code, confByStock = {}) {
+  const rocYear = new Date().getFullYear() - 1911;
+  const out = { directConfPdf: confByStock[code]?.pdfChUrl || "", reportFilename: "" };
+  if (!out.directConfPdf) {
+    try {
+      const r1 = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t100sb07_1", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" },
+        body: `encodeURIComponent=1&step=1&firstin=1&off=1&TYPEK=all&co_id=${encodeURIComponent(code)}&year=${rocYear}`,
+        signal: AbortSignal.timeout(12000),
+      });
+      if (r1.ok) {
+        const html = await r1.text();
+        const fn = html.match(/([0-9A-Za-z_]+\.pdf)/i)?.[1];
+        if (fn) out.directConfPdf = makeMopsStrPdfUrl(fn);
+      }
+    } catch {}
+  }
   try {
     const r2 = await fetch("https://doc.twse.com.tw/server-java/t57sb01", {
       method: "POST",
@@ -714,11 +802,22 @@ async function main() {
     }
   }
 
+  // Fetch market-wide investor conferences & direct PDF links
+  const confData = await fetchAllConferences();
+  for (const [code, conf] of Object.entries(confData.byStock)) {
+    if (financials[code]) {
+      financials[code].confPdfUrl = conf.pdfChUrl;
+      financials[code].confPdfEnUrl = conf.pdfEnUrl;
+      financials[code].confDate = conf.date;
+      financials[code].confSummary = conf.summary;
+    }
+  }
+
   // Enrich earnings/conference announcements with direct PDF info (cap at 15 unique codes per run)
   const pdfCache = new Map();
   const earnCodes = [...new Set(announcements.filter((a) => a.isEarnings).map((a) => a.code))].slice(0, 15);
   for (const code of earnCodes) {
-    pdfCache.set(code, await fetchCompanyPdfInfo(code));
+    pdfCache.set(code, await fetchCompanyPdfInfo(code, confData.byStock));
   }
   for (const a of announcements) {
     if (a.isEarnings) {
@@ -750,6 +849,7 @@ async function main() {
     stockKlines: Object.keys(stockKlines).length ? stockKlines : (prevPublic.stockKlines || {}),
     usData,
     revenueHighs,
+    conferences: confData.list.length ? confData.list : (prevPublic.conferences || []),
     announcements: announcements.length ? announcements : (prevPublic.announcements || []),
     history,
     financialsList: Object.values(financials),
