@@ -278,6 +278,35 @@ function makeMopsStrPdfUrl(fileName) {
   return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
 }
 
+async function fetchProductMix(code) {
+  try {
+    const res = await fetch(`https://djinfo.cathaysec.com.tw/Z/ZC/ZCA/ZCA_${encodeURIComponent(code)}.djhtm`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const html = new TextDecoder("big5").decode(await res.arrayBuffer());
+    const m = html.match(/營收比重[\s\S]*?<td[^>]*>([\s\S]*?)<\/td>/i);
+    if (!m) return null;
+    const raw = m[1].replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const yearMatch = raw.match(/\((\d{4}年?)\)/);
+    const year = yearMatch ? yearMatch[1] : "";
+    const cleaned = raw.replace(/\(\d{4}年?\)/, "").trim();
+    const items = [];
+    for (const part of cleaned.split(/[、,，]/)) {
+      const pm = part.trim().match(/^(.+?)\s*([\d.]+)%$/);
+      if (pm) {
+        const pct = Number(pm[2]);
+        if (!Number.isNaN(pct) && pct > 0) items.push({ name: pm[1].trim(), pct });
+      }
+    }
+    if (!items.length) return null;
+    items.sort((a, b) => b.pct - a.pct);
+    return { year, items };
+  } catch {}
+  return null;
+}
+
 async function fetchMainBusiness(code) {
   try {
     const res = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t05st03", {
@@ -474,12 +503,17 @@ async function refreshAllData() {
       const code = pick(r, ["公司代號", "SecuritiesCompanyCode"]);
       if (!code) continue;
       financials[code] = {
+        ...financials[code],
         code,
         name: pick(r, ["公司名稱", "CompanyName"], financials[code]?.name || ""),
         market: ep.market,
         year: pick(r, ["年度", "Year"]),
         season: pick(r, ["季別", "Season"]),
         revenue: pick(r, ["營業收入", "營業收入合計", "淨收益", "利息淨收益"], "N/A"),
+        grossProfit: pick(r, ["營業毛利（毛損）淨額", "營業毛利（毛損）", "營業毛利(毛損)"], ""),
+        opIncome: pick(r, ["營業利益（損失）", "營業利益(損失)", "營業利益"], ""),
+        nonOpIncome: pick(r, ["營業外收入及支出", "營業外損益"], ""),
+        preTaxIncome: pick(r, ["稅前淨利（淨損）", "稅前淨利(淨損)", "繼續營業單位稅前淨利（淨損）"], ""),
         netIncome: pick(r, ["稅後淨利", "本期淨利（淨損）", "本期淨利(淨損)", "本期稅後淨利（淨損）"], "N/A"),
         eps: pick(r, ["基本每股盈餘（元）", "基本每股盈餘(元)"], "N/A"),
       };
@@ -560,7 +594,12 @@ async function refreshAllData() {
 
   const profilesCache = readJsonSafe(PROFILES_FILE, {});
   for (const [code, item] of Object.entries(financials)) {
-    if (profilesCache[code]) item.mainBusiness = profilesCache[code];
+    const prof = profilesCache[code];
+    if (typeof prof === "string") item.mainBusiness = prof;
+    else if (prof && typeof prof === "object") {
+      if (prof.mainBusiness) item.mainBusiness = prof.mainBusiness;
+      if (prof.productMix) item.productMix = prof.productMix;
+    }
     if (!item.netMargin && item.revenue !== "N/A" && item.netIncome !== "N/A") {
       const rv = toNum(item.revenue), ni = toNum(item.netIncome);
       if (rv && rv > 0 && ni !== null) item.netMargin = ((ni / rv) * 100).toFixed(2);
@@ -955,16 +994,18 @@ const server = http.createServer(async (req, res) => {
     try {
       const code = (urlObj.searchParams.get("code") || "").trim();
       const cache = readJsonSafe(PROFILES_FILE, {});
-      let biz = cache[code] || "";
-      if (!biz && code) {
-        biz = await fetchMainBusiness(code);
-        if (biz) {
-          cache[code] = biz;
-          fs.writeFileSync(PROFILES_FILE, JSON.stringify(cache, null, 2), "utf-8");
-        }
+      const existing = cache[code];
+      let biz = typeof existing === "string" ? existing : (existing?.mainBusiness || "");
+      let mix = typeof existing === "object" && existing !== null ? existing.productMix : undefined;
+      let changed = false;
+      if (!biz && code) { biz = await fetchMainBusiness(code); changed = true; }
+      if (mix === undefined && code) { mix = await fetchProductMix(code); changed = true; }
+      if (changed && code) {
+        cache[code] = { mainBusiness: biz, productMix: mix };
+        fs.writeFileSync(PROFILES_FILE, JSON.stringify(cache, null, 2), "utf-8");
       }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ code, mainBusiness: biz }));
+      res.end(JSON.stringify({ code, mainBusiness: biz, productMix: mix || null }));
     } catch (err) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err.message }));

@@ -439,6 +439,8 @@
     let dailyChartInst = null;
     let epsChartInst = null;
     let volChartInst = null;
+    let modalMixChartInst = null;
+    let modalProfitChartInst = null;
     let lastSeenEarnIds = new Set(JSON.parse(localStorage.getItem("seenEarnIds") || "[]"));
     let watchlist = JSON.parse(localStorage.getItem("twWatchlist") || "[]");
 
@@ -908,6 +910,41 @@
         ? "ETF 指數股票型基金（追蹤特定指數或高股息／債券投資組合）。"
         : (s.mainBusiness || (s.industry ? `所屬產業：${s.industry}（完整「主要經營業務」將隨雲端排程自動補齊，本機版會即時載入）` : "載入中..."));
 
+      // Main profit driver analysis (本業 vs 業外投資 + 主力商品)
+      const driverBullets = [];
+      const pm = s.productMix;
+      if (pm && Array.isArray(pm.items) && pm.items.length) {
+        const top1 = pm.items[0];
+        const top3 = pm.items.slice(0, 3);
+        const top3Sum = top3.reduce((acc, x) => acc + x.pct, 0).toFixed(1);
+        const concLabel = top1.pct >= 50 ? "高度聚焦單一核心商品" : (Number(top3Sum) >= 75 ? "由前三大主力商品主導" : "多元產品線分散佈局");
+        driverBullets.push(`<strong>🥇 主力商品分析 (${escapeHtml(pm.year || "最新年度")})：</strong>第一大營收主力為 <strong style="color:var(--accent);">「${escapeHtml(top1.name)}」(${top1.pct}%)</strong>，前三大商品合計佔比 <strong>${top3Sum}%</strong>（${concLabel}）。`);
+      }
+      const toN = (v) => { const n = Number(String(v || "").replace(/,/g, "")); return (v !== "" && v !== "N/A" && !Number.isNaN(n)) ? n : null; };
+      const opInc = toN(s.opIncome);
+      const nonOp = toN(s.nonOpIncome);
+      const preTax = toN(s.preTaxIncome);
+      if (opInc !== null && nonOp !== null) {
+        const opB = (opInc / 1e5).toFixed(2); // 仟元 -> 億元
+        const nonOpB = (nonOp / 1e5).toFixed(2);
+        const denom = Math.abs(opInc) + Math.abs(nonOp);
+        const opShare = denom > 0 ? ((opInc / denom) * 100).toFixed(1) : "0";
+        const nonOpShare = denom > 0 ? ((nonOp / denom) * 100).toFixed(1) : "0";
+        let verdict = "";
+        if (opInc > 0 && nonOp >= 0 && Math.abs(opInc) >= Math.abs(nonOp) * 3) {
+          verdict = "✅ 本業商品為絕對獲利主力，獲利品質扎實！";
+        } else if (opInc > 0 && nonOp > 0 && nonOp / (opInc + nonOp) >= 0.25) {
+          verdict = "💡 本業與業外投資雙引擎貢獻，轉投資／業外收益影響顯著。";
+        } else if (opInc <= 0 && nonOp > 0) {
+          verdict = "⚠️ 本業呈現虧損，主要靠業外／投資收益撐起獲利，需留意一次性收益風險！";
+        } else if (opInc > 0 && nonOp < 0) {
+          verdict = "⚠️ 本業有賺錢，但被業外／投資損失（或匯損）拖累。";
+        } else {
+          verdict = "⚠️ 本業與業外均處於虧損狀態。";
+        }
+        driverBullets.push(`<strong>💰 本業 vs 業外投資比較：</strong>本業營業利益 <strong style="color:#00f5d4;">${opB} 億元</strong>（佔比 ${opShare}%） vs 業外／投資損益 <strong style="color:#a855f7;">${nonOpB} 億元</strong>（佔比 ${nonOpShare}%）— ${verdict}`);
+      }
+
       return `
         <div style="margin-bottom:14px;padding:14px 16px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-left:4px solid var(--cyan);border-radius:10px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -922,6 +959,22 @@
           <div id="stockMainBiz" style="font-size:0.86rem;color:#e2e8f0;line-height:1.6;">${escapeHtml(bizText)}</div>
         </div>
         ${!isEtf ? `
+        <div style="margin-bottom:14px;padding:14px 16px;background:rgba(168,85,247,0.07);border:1px solid rgba(168,85,247,0.35);border-left:4px solid var(--purple);border-radius:10px;">
+          <strong style="color:#c084fc;font-size:0.95rem;">🧠 商品與投資獲利主力分析（誰在幫公司賺錢？）</strong>
+          <div id="driverAnalysisBox" style="margin-top:8px;">
+            ${driverBullets.length ? `<ul style="margin:0 0 10px 18px;padding:0;font-size:0.86rem;color:#f1f5f9;line-height:1.65;">${driverBullets.map((b) => `<li style="margin-bottom:4px;">${b}</li>`).join("")}</ul>` : `<div class="subtitle" style="margin-bottom:8px;">正在整理商品與獲利結構資料...</div>`}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+            <div style="background:rgba(12,18,38,0.85);border:1px solid var(--border);border-radius:10px;padding:12px;">
+              <div style="font-size:0.84rem;font-weight:700;color:var(--accent);margin-bottom:8px;">🍰 商品／產品線營收比重 (%)</div>
+              <div style="position:relative;height:210px;" id="modalMixWrap"><canvas id="modalProductMixChart"></canvas></div>
+            </div>
+            <div style="background:rgba(12,18,38,0.85);border:1px solid var(--border);border-radius:10px;padding:12px;">
+              <div style="font-size:0.84rem;font-weight:700;color:var(--pink);margin-bottom:8px;">💰 本業商品 vs 業外投資獲利結構 (億元)</div>
+              <div style="position:relative;height:210px;" id="modalProfitWrap"><canvas id="modalProfitDriverChart"></canvas></div>
+            </div>
+          </div>
+        </div>
         <div style="margin-bottom:14px;padding:14px 16px;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.3);border-left:4px solid var(--amber);border-radius:10px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;">
             <strong style="color:var(--amber);font-size:0.95rem;">📌 最新財報重點整理</strong>
@@ -929,6 +982,76 @@
           </div>
           ${points.length ? `<ul style="margin:0 0 0 18px;padding:0;font-size:0.86rem;color:#f1f5f9;line-height:1.65;">${points.map((pt) => `<li style="margin-bottom:4px;">${pt}</li>`).join("")}</ul>` : `<div class="subtitle">暫無完整季報比率資料</div>`}
         </div>` : ""}`;
+    }
+
+    function renderModalRevenueCharts(s) {
+      if (typeof Chart === "undefined" || /^00\d+/.test(s.code)) return;
+      const palette = ["#00f5d4", "#38bdf8", "#a855f7", "#f472b6", "#fbbf24", "#ff4d6d", "#94a3b8"];
+
+      // 1. Product Mix Doughnut
+      const mixWrap = document.getElementById("modalMixWrap");
+      if (mixWrap) {
+        const pm = s.productMix;
+        if (pm && Array.isArray(pm.items) && pm.items.length) {
+          mixWrap.innerHTML = `<canvas id="modalProductMixChart"></canvas>`;
+          const top = pm.items.slice(0, 6);
+          const rest = pm.items.slice(6).reduce((a, x) => a + x.pct, 0);
+          const labels = top.map((x) => `${x.name} (${x.pct}%)`);
+          const vals = top.map((x) => x.pct);
+          if (rest > 0.1) { labels.push(`其他項目 (${rest.toFixed(1)}%)`); vals.push(Number(rest.toFixed(2))); }
+          if (modalMixChartInst) modalMixChartInst.destroy();
+          modalMixChartInst = new Chart(document.getElementById("modalProductMixChart"), {
+            type: "doughnut",
+            data: { labels, datasets: [{ data: vals, backgroundColor: palette, borderColor: "#0c1226", borderWidth: 2 }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 }, boxWidth: 12 } } },
+            },
+          });
+        } else {
+          mixWrap.innerHTML = `<div class="empty" style="padding:70px 10px;font-size:0.82rem;">${isStaticHost ? "雲端排程逐步補齊中（本機版可即時抓取）" : "正在抓取該股商品營收比重..."}</div>`;
+        }
+      }
+
+      // 2. Operating (本業) vs Non-Operating (業外投資) Profit Bar Chart
+      const profWrap = document.getElementById("modalProfitWrap");
+      if (profWrap) {
+        const toB = (v) => { const n = Number(String(v || "").replace(/,/g, "")); return (v !== "" && v !== "N/A" && !Number.isNaN(n)) ? Number((n / 1e5).toFixed(2)) : null; };
+        const gp = toB(s.grossProfit), op = toB(s.opIncome), nonOp = toB(s.nonOpIncome), ni = toB(s.netIncome);
+        const entries = [
+          { label: "營業毛利", val: gp, color: "#38bdf8" },
+          { label: "本業營業利益", val: op, color: "#00f5d4" },
+          { label: "業外/投資損益", val: nonOp, color: "#a855f7" },
+          { label: "稅後淨利", val: ni, color: "#fbbf24" },
+        ].filter((e) => e.val !== null);
+
+        if (entries.length) {
+          profWrap.innerHTML = `<canvas id="modalProfitDriverChart"></canvas>`;
+          if (modalProfitChartInst) modalProfitChartInst.destroy();
+          modalProfitChartInst = new Chart(document.getElementById("modalProfitDriverChart"), {
+            type: "bar",
+            data: {
+              labels: entries.map((e) => e.label),
+              datasets: [{
+                label: "金額 (億元)",
+                data: entries.map((e) => e.val),
+                backgroundColor: entries.map((e) => e.val < 0 ? "#00e676" : e.color),
+                borderRadius: 6,
+              }],
+            },
+            options: {
+              indexAxis: "y",
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { x: { grid: { color: "#1e293b" } }, y: { grid: { display: false } } },
+            },
+          });
+        } else {
+          profWrap.innerHTML = `<div class="empty" style="padding:70px 10px;font-size:0.82rem;">該公司（如金融/金控業）損益科目結構不同，請見下方 EPS 與財報全文</div>`;
+        }
+      }
     }
 
     function openStockDetail(code) {
@@ -1065,17 +1188,34 @@
       `;
       document.getElementById("stockModal").classList.add("open");
       loadStockKlineInto("tvStockChart", s.code, "stockModalOhlc", "D");
-      if (!isUs && !/^00\d+/.test(s.code) && !s.mainBusiness && !isStaticHost) {
-        fetch(`/api/company-profile?code=${encodeURIComponent(s.code)}`)
-          .then((r) => r.json())
-          .then((d) => {
-            if (d.mainBusiness) {
-              s.mainBusiness = d.mainBusiness;
-              const el = document.getElementById("stockMainBiz");
-              if (el) el.textContent = d.mainBusiness;
-            }
-          })
-          .catch(() => {});
+      if (!isUs && !/^00\d+/.test(s.code)) {
+        renderModalRevenueCharts(s);
+        if ((!s.mainBusiness || !s.productMix) && !isStaticHost) {
+          fetch(`/api/company-profile?code=${encodeURIComponent(s.code)}`)
+            .then((r) => r.json())
+            .then((d) => {
+              if (d.mainBusiness) {
+                s.mainBusiness = d.mainBusiness;
+                const el = document.getElementById("stockMainBiz");
+                if (el) el.textContent = d.mainBusiness;
+              }
+              if (d.productMix) {
+                s.productMix = d.productMix;
+                renderModalRevenueCharts(s);
+                const pm = d.productMix;
+                const box = document.getElementById("driverAnalysisBox");
+                if (box && pm.items && pm.items.length) {
+                  const top1 = pm.items[0];
+                  const top3Sum = pm.items.slice(0, 3).reduce((a, x) => a + x.pct, 0).toFixed(1);
+                  const li = `<li style="margin-bottom:4px;"><strong>🥇 主力商品分析 (${escapeHtml(pm.year || "最新年度")})：</strong>第一大營收主力為 <strong style="color:var(--accent);">「${escapeHtml(top1.name)}」(${top1.pct}%)</strong>，前三大商品合計佔比 <strong>${top3Sum}%</strong>。</li>`;
+                  const ul = box.querySelector("ul");
+                  if (ul) ul.insertAdjacentHTML("afterbegin", li);
+                  else box.innerHTML = `<ul style="margin:0 0 10px 18px;padding:0;font-size:0.86rem;color:#f1f5f9;line-height:1.65;">${li}</ul>`;
+                }
+              }
+            })
+            .catch(() => {});
+        }
       }
     }
 

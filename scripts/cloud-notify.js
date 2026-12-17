@@ -317,6 +317,35 @@ function makeMopsStrPdfUrl(fileName) {
   return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
 }
 
+async function fetchProductMix(code) {
+  try {
+    const res = await fetch(`https://djinfo.cathaysec.com.tw/Z/ZC/ZCA/ZCA_${encodeURIComponent(code)}.djhtm`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const html = new TextDecoder("big5").decode(await res.arrayBuffer());
+    const m = html.match(/營收比重[\s\S]*?<td[^>]*>([\s\S]*?)<\/td>/i);
+    if (!m) return null;
+    const raw = m[1].replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const yearMatch = raw.match(/\((\d{4}年?)\)/);
+    const year = yearMatch ? yearMatch[1] : "";
+    const cleaned = raw.replace(/\(\d{4}年?\)/, "").trim();
+    const items = [];
+    for (const part of cleaned.split(/[、,，]/)) {
+      const pm = part.trim().match(/^(.+?)\s*([\d.]+)%$/);
+      if (pm) {
+        const pct = Number(pm[2]);
+        if (!Number.isNaN(pct) && pct > 0) items.push({ name: pm[1].trim(), pct });
+      }
+    }
+    if (!items.length) return null;
+    items.sort((a, b) => b.pct - a.pct);
+    return { year, items };
+  } catch {}
+  return null;
+}
+
 async function fetchMainBusiness(code) {
   try {
     const res = await fetch("https://mopsov.twse.com.tw/mops/web/ajax_t05st03", {
@@ -631,12 +660,17 @@ async function main() {
       const code = pick(row, ["公司代號", "SecuritiesCompanyCode"]);
       if (!code) continue;
       financials[code] = {
+        ...financials[code],
         code,
         name: pick(row, ["公司名稱", "CompanyName"], financials[code]?.name || ""),
         market: ep.market,
         year: pick(row, ["年度", "Year"]),
         season: pick(row, ["季別", "Season"]),
         revenue: pick(row, ["營業收入", "營業收入合計", "淨收益", "利息淨收益"], "N/A"),
+        grossProfit: pick(row, ["營業毛利（毛損）淨額", "營業毛利（毛損）", "營業毛利(毛損)"], ""),
+        opIncome: pick(row, ["營業利益（損失）", "營業利益(損失)", "營業利益"], ""),
+        nonOpIncome: pick(row, ["營業外收入及支出", "營業外損益"], ""),
+        preTaxIncome: pick(row, ["稅前淨利（淨損）", "稅前淨利(淨損)", "繼續營業單位稅前淨利（淨損）"], ""),
         netIncome: pick(row, ["稅後淨利", "本期淨利（淨損）", "本期淨利(淨損)", "本期稅後淨利（淨損）"], "N/A"),
         eps: pick(row, ["基本每股盈餘（元）", "基本每股盈餘(元)"], "N/A"),
       };
@@ -720,7 +754,7 @@ async function main() {
     }
   }
 
-  // Progressively cache official 主要經營業務 (up to 40 missing stocks per run, prioritizing popular & high-volume stocks)
+  // Progressively cache official 主要經營業務 + 產品營收比重 (up to 40 missing stocks per run)
   const profilesCache = readJsonSafe(PROFILES_FILE, {});
   const priorityCodes = [
     "2330", "2317", "2454", "2308", "2881", "2882", "2303", "2603", "2382", "3231",
@@ -731,20 +765,27 @@ async function main() {
   const uniquePriority = [...new Set(priorityCodes)].filter((c) => financials[c] && !/^00\d+/.test(c));
   let fetchedBiz = 0;
   for (const code of uniquePriority) {
-    if (profilesCache[code]) continue;
-    if (fetchedBiz >= 40) break;
-    const biz = await fetchMainBusiness(code);
-    if (biz) {
-      profilesCache[code] = biz;
-      fetchedBiz++;
-    }
+    const existing = profilesCache[code];
+    const hasBiz = typeof existing === "string" ? !!existing : !!existing?.mainBusiness;
+    const hasMix = typeof existing === "object" && existing !== null && existing.productMix !== undefined;
+    if (hasBiz && hasMix) continue;
+    if (fetchedBiz >= 35) break;
+    const biz = hasBiz ? (typeof existing === "string" ? existing : existing.mainBusiness) : await fetchMainBusiness(code);
+    const mix = hasMix ? existing.productMix : await fetchProductMix(code);
+    profilesCache[code] = { mainBusiness: biz || "", productMix: mix };
+    fetchedBiz++;
   }
   if (fetchedBiz > 0) {
     fs.writeFileSync(PROFILES_FILE, JSON.stringify(profilesCache, null, 2), "utf-8");
   }
   for (const [code, item] of Object.entries(financials)) {
-    if (profilesCache[code]) item.mainBusiness = profilesCache[code];
-    // Compute netMargin fallback for OTC if missing
+    const prof = profilesCache[code];
+    if (typeof prof === "string") {
+      item.mainBusiness = prof;
+    } else if (prof && typeof prof === "object") {
+      if (prof.mainBusiness) item.mainBusiness = prof.mainBusiness;
+      if (prof.productMix) item.productMix = prof.productMix;
+    }
     if (!item.netMargin && item.revenue !== "N/A" && item.netIncome !== "N/A") {
       const rv = toNum(item.revenue), ni = toNum(item.netIncome);
       if (rv && rv > 0 && ni !== null) item.netMargin = ((ni / rv) * 100).toFixed(2);
