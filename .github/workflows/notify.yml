@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/notified.json data/history.json public/data.json
+          git add data/notified.json data/history.json data/revenue-highs.json public/data.json
           git diff --staged --quiet || (git commit -m "chore: update earnings data [skip ci]" && git push)
 
       - name: Setup Pages

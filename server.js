@@ -6,6 +6,7 @@ const PORT = process.env.PORT || 8787;
 const DATA_DIR = path.join(__dirname, "data");
 const CACHE_FILE = path.join(DATA_DIR, "cache.json");
 const HISTORY_FILE = path.join(DATA_DIR, "history.json");
+const REV_HIGHS_FILE = path.join(DATA_DIR, "revenue-highs.json");
 const CONFIG_FILE = path.join(DATA_DIR, "notify-config.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
@@ -26,6 +27,7 @@ const NEWS_ENDPOINTS = [
 ];
 
 const REVENUE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L";
+const TPEX_REVENUE_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O";
 const MI_INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX";
 const STOCK_DAY_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL";
 const TPEX_QUOTES_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes";
@@ -264,7 +266,71 @@ async function fetchUsMarketData() {
 }
 
 function isEarningsAnnouncement(title) {
-  return /財務報告|財報|自結|損益|盈餘|營收/.test(title);
+  return /財務報告|財報|自結|損益|盈餘|營收|法說會|法人說明會|業績發表會/.test(title);
+}
+
+function analyzeAnnouncement(m) {
+  const text = String(m.summary || "").replace(/\r\n/g, "\n");
+  const title = String(m.title || "");
+  const isConf = /法說會|法人說明會|業績發表會/.test(title);
+  const urls = [...new Set((text.match(/https?:\/\/[^\s)）>」]+/g) || []))];
+  const metrics = [];
+  const epsM = text.match(/(?:基本每股盈餘|每股盈餘|EPS)[^0-9\-]*([\-]?\d+(?:\.\d+)?)\s*元?/i);
+  if (epsM) metrics.push(`EPS ${epsM[1]} 元`);
+  const revM = text.match(/(?:營業收入|合併營收|營收)[^0-9\-]*([\d,]+(?:\.\d+)?)\s*(?:仟元|千元|萬元|億元)?/);
+  if (revM) metrics.push(`營收 ${revM[1]}`);
+  const yoyM = text.match(/(?:年增|較去年同期|YoY)[^0-9\-+]*([+\-]?\d+(?:\.\d+)?%)/i);
+  if (yoyM) metrics.push(`YoY ${yoyM[1]}`);
+  const dateM = text.match(/(?:召開法人說明會之日期|法說會日期|開會日期)[：:\s]*([^\n;；]+)/);
+  if (dateM) metrics.push(`日期: ${dateM[1].trim()}`);
+
+  const rawLines = text
+    .split(/[\n]+/)
+    .map((s) => s.replace(/^\d+[\.、．]\s*/, "").trim())
+    .filter((s) => s.length > 6 && !/^(事實發生日|發生緣由|因應措施|其他應敘明事項)\s*[:：]?\s*(無|不適用|NA)\.?$/i.test(s))
+    .filter((s) => !/[:：]\s*(無|不適用)\.?$/.test(s));
+
+  const bullets = rawLines.slice(0, 4).map((s) => (s.length > 110 ? s.slice(0, 110) + "..." : s));
+  const tag = isConf ? "🎤 法說會" : (/創新高|成長|增加/.test(title + text) ? "📈 業績成長" : /虧損|衰退|更正/.test(title + text) ? "⚠️ 重點關注" : "📄 財報公告");
+  return {
+    tag, isConf, metrics, bullets, urls,
+    ebookPdfUrl: `https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=${encodeURIComponent(m.code)}&mtype=A`,
+    confPdfUrl: `https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=${encodeURIComponent(m.code)}`,
+  };
+}
+
+async function computeRevenueHighs(revRows) {
+  const saved = readJsonSafe(REV_HIGHS_FILE, {});
+  const validRows = revRows.filter((r) => Number(r.month) >= 11511);
+  if (!validRows.length) return saved;
+  const targetMonth = validRows[0].month;
+  const candidates = validRows.filter((r) => r.mom > 0 && r.yoy > 0 && r.rev > 0).sort((a, b) => b.yoy - a.yoy);
+  const existingMonth = saved[targetMonth] || [];
+  const verifiedSet = new Set(existingMonth.filter((x) => x.verifiedHistory).map((x) => x.code));
+  const resultsMap = new Map(existingMonth.map((x) => [x.code, x]));
+  const toVerify = candidates.filter((c) => !verifiedSet.has(c.code)).slice(0, 35);
+  for (const c of toVerify) {
+    let isAllTimeHigh = false, peakYears = 0;
+    try {
+      const json = await fetchJson(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockMonthRevenue&data_id=${encodeURIComponent(c.code)}&start_date=2015-01-01`, 1);
+      if (json.status === 200 && Array.isArray(json.data) && json.data.length > 1) {
+        const targetYear = Math.floor(Number(c.month) / 100) + 1911;
+        const targetMo = Number(c.month) % 100;
+        const prevRevs = json.data.filter((d) => !(d.revenue_year === targetYear && d.revenue_month === targetMo)).map((d) => Number(d.revenue) / 1000);
+        if (prevRevs.length > 0 && c.rev >= Math.max(...prevRevs) * 0.999) {
+          isAllTimeHigh = true;
+          peakYears = Math.max(1, new Date().getFullYear() - json.data[0].revenue_year);
+        }
+      }
+    } catch {}
+    resultsMap.set(c.code, { ...c, verifiedHistory: true, isAllTimeHigh, peakYears });
+  }
+  for (const c of candidates.slice(0, 60)) {
+    if (!resultsMap.has(c.code)) resultsMap.set(c.code, { ...c, verifiedHistory: false, isAllTimeHigh: false, peakYears: 0 });
+  }
+  saved[targetMonth] = Array.from(resultsMap.values()).sort((a, b) => (a.isAllTimeHigh !== b.isAllTimeHigh ? (a.isAllTimeHigh ? -1 : 1) : b.yoy - a.yoy));
+  fs.writeFileSync(REV_HIGHS_FILE, JSON.stringify(saved, null, 2), "utf-8");
+  return saved;
 }
 
 async function refreshAllData() {
@@ -302,23 +368,40 @@ async function refreshAllData() {
     }
   }
 
-  try {
-    const revRows = await fetchJson(REVENUE_URL);
-    if (Array.isArray(revRows)) {
-      for (const r of revRows) {
-        const code = pick(r, ["公司代號"]);
-        if (!code) continue;
-        if (!financials[code]) {
-          financials[code] = { code, name: pick(r, ["公司名稱"]), market: "上市", revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+  const allRevRows = [];
+  for (const revEndpoint of [
+    { market: "上市", url: REVENUE_URL },
+    { market: "上櫃", url: TPEX_REVENUE_URL },
+  ]) {
+    try {
+      const revRows = await fetchJson(revEndpoint.url);
+      if (Array.isArray(revRows)) {
+        for (const r of revRows) {
+          const code = pick(r, ["公司代號"]);
+          if (!code) continue;
+          const name = pick(r, ["公司名稱"]);
+          const month = pick(r, ["資料年月"]);
+          const rev = toNum(pick(r, ["營業收入-當月營收"])) || 0;
+          const mom = toNum(pick(r, ["營業收入-上月比較增減(%)"])) || 0;
+          const yoy = toNum(pick(r, ["營業收入-去年同月增減(%)"])) || 0;
+          const cumYoy = toNum(pick(r, ["累計營業收入-前期比較增減(%)"])) || 0;
+          const note = pick(r, ["備註"], "");
+          if (!financials[code]) {
+            financials[code] = { code, name, market: revEndpoint.market, revenue: "N/A", netIncome: "N/A", eps: "N/A" };
+          }
+          financials[code].monthlyRevenue = pick(r, ["營業收入-當月營收"], "");
+          financials[code].monthlyYoY = pick(r, ["營業收入-去年同月增減(%)"], "");
+          financials[code].revenueMonth = month;
+          if (month && rev > 0) {
+            allRevRows.push({ code, name, market: revEndpoint.market, industry: pick(r, ["產業別"], ""), month, rev, mom, yoy, cumYoy, note });
+          }
         }
-        financials[code].monthlyRevenue = pick(r, ["營業收入-當月營收"], "");
-        financials[code].monthlyYoY = pick(r, ["營業收入-去年同月增減(%)"], "");
-        financials[code].revenueMonth = pick(r, ["資料年月"], "");
       }
+    } catch (e) {
+      errors.push(e.message);
     }
-  } catch (e) {
-    errors.push(e.message);
   }
+  const revenueHighs = await computeRevenueHighs(allRevRows);
 
   let marketIndices = [];
   try {
@@ -439,7 +522,7 @@ async function refreshAllData() {
       const summary = pick(m, ["說明", "Description"]);
       if (!code || !title) continue;
       const fin = financials[code] || {};
-      announcements.push({
+      const itemObj = {
         id: `${date}_${time}_${code}`,
         market: ep.market,
         date,
@@ -455,7 +538,9 @@ async function refreshAllData() {
         monthlyRevenue: fin.monthlyRevenue || "",
         monthlyYoY: fin.monthlyYoY || "",
         mopsUrl: `https://mops.twse.com.tw/mops/web/t05st01?co_id=${encodeURIComponent(code)}`,
-      });
+      };
+      if (itemObj.isEarnings) itemObj.analysis = analyzeAnnouncement(itemObj);
+      announcements.push(itemObj);
     }
   }
 
@@ -482,6 +567,7 @@ async function refreshAllData() {
     twIntraday: twIntraday || prevCache.twIntraday || null,
     stockKlines: Object.keys(stockKlines).length ? stockKlines : (prevCache.stockKlines || {}),
     usData,
+    revenueHighs,
     announcements: announcements.length ? announcements : (prevCache.announcements || []),
     history,
     financialsList: Object.values(financials),
@@ -519,9 +605,12 @@ function buildNotificationText(data, cfg, isTest = false) {
     ? `📊 【測試通知】台股財報／營收公告 (${latestDate}，共 ${latestItems.length} 筆)`
     : `📊 【台股每日財報通知】${latestDate} 共 ${latestItems.length} 筆公告`;
 
-  const lines = sample.map(
-    (m) => `• [${m.market}] ${m.code} ${m.name} | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}`
-  );
+  const lines = sample.map((m) => {
+    const a = m.analysis || analyzeAnnouncement(m);
+    const hl = a.metrics.length ? `\n  📌 劃重點: ${a.metrics.join(" | ")}` : (a.bullets[0] ? `\n  📌 劃重點: ${a.bullets[0]}` : "");
+    const pdfLink = a.isConf ? a.confPdfUrl : a.ebookPdfUrl;
+    return `• [${m.market}] ${m.code} ${m.name} (${a.tag}) | EPS: ${m.eps} | 營收: ${m.revenue}\n  ${m.title}${hl}\n  📑 簡報/財報PDF: ${pdfLink}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(m.code)}`;
+  });
   if (latestItems.length > sample.length) {
     lines.push(`...還有 ${latestItems.length - sample.length} 筆，請至儀表板查看完整清單。`);
   }

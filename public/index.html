@@ -356,7 +356,8 @@
         <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
         <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
         <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
-        <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告 (<span id="tabEarnCount">0</span>)</button>
+        <button class="tab" data-tab="revHighs" onclick="switchTab('revHighs')" style="border-color:rgba(251,191,36,0.4);">🏆 營收創新高 (11月起)</button>
+        <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收／法說 (<span id="tabEarnCount">0</span>)</button>
         <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>
       </div>
       <input type="text" id="searchInput" placeholder="過濾表格：輸入代號、公司名稱或關鍵字..." oninput="render()" />
@@ -700,7 +701,8 @@
           <button class="tab active" data-tab="listed" onclick="switchTab('listed')">上市股票 (<span id="tabListedCount">0</span>)</button>
           <button class="tab" data-tab="otc" onclick="switchTab('otc')">上櫃股票 (<span id="tabOtcCount">0</span>)</button>
           <button class="tab" data-tab="etf" onclick="switchTab('etf')">ETF (<span id="tabEtfCount">0</span>)</button>
-          <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收公告 (<span id="tabEarnCount">0</span>)</button>
+          <button class="tab" data-tab="revHighs" onclick="switchTab('revHighs')" style="border-color:rgba(251,191,36,0.4);">🏆 營收創新高 (11月起)</button>
+          <button class="tab" data-tab="earnings" onclick="switchTab('earnings')">財報／營收／法說 (<span id="tabEarnCount">0</span>)</button>
           <button class="tab" data-tab="allNews" onclick="switchTab('allNews')">全部最新重訊</button>`;
         marketSel.style.display = "inline-block";
         currentTab = "listed";
@@ -713,6 +715,53 @@
       populateDates();
       renderCharts();
       render();
+    }
+
+    function highlightKeywords(str) {
+      let s = escapeHtml(str || "");
+      s = s.replace(/(EPS|每股盈餘|營業收入|合併營收|稅後淨利|年增|月增|創新高|歷史新高|成長|突破)/g, '<mark style="background:rgba(251,191,36,0.25);color:#fbbf24;padding:0 3px;border-radius:3px;font-weight:700;">$1</mark>');
+      s = s.replace(/([+\-]?\d[\d,]*(?:\.\d+)?%)/g, '<strong style="color:#ff4d6d;">$1</strong>');
+      return s;
+    }
+
+    function clientAnalyze(m) {
+      if (m.analysis) return m.analysis;
+      const text = String(m.summary || "").replace(/\r\n/g, "\n");
+      const title = String(m.title || "");
+      const isConf = /法說會|法人說明會|業績發表會/.test(title);
+      const urls = [...new Set((text.match(/https?:\/\/[^\s)）>」]+/g) || []))];
+      const metrics = [];
+      const epsM = text.match(/(?:基本每股盈餘|每股盈餘|EPS)[^0-9\-]*([\-]?\d+(?:\.\d+)?)\s*元?/i);
+      if (epsM) metrics.push(`EPS ${epsM[1]} 元`);
+      const yoyM = text.match(/(?:年增|較去年同期|YoY)[^0-9\-+]*([+\-]?\d+(?:\.\d+)?%)/i);
+      if (yoyM) metrics.push(`YoY ${yoyM[1]}`);
+      const rawLines = text.split(/[\n]+/).map((s) => s.replace(/^\d+[\.、．]\s*/, "").trim()).filter((s) => s.length > 6 && !/[:：]\s*(無|不適用)\.?$/.test(s));
+      return {
+        tag: isConf ? "🎤 法說會" : "📄 財報/營收",
+        isConf,
+        metrics,
+        bullets: rawLines.slice(0, 3),
+        urls,
+        ebookPdfUrl: `https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=${encodeURIComponent(m.code)}&mtype=A`,
+        confPdfUrl: `https://mops.twse.com.tw/mops/web/t100sb07_1?co_id=${encodeURIComponent(m.code)}`,
+      };
+    }
+
+    function renderAnalysisBlock(m) {
+      const a = clientAnalyze(m);
+      return `
+        <div style="margin-top:8px;padding:10px 12px;background:rgba(56,189,248,0.06);border-left:3px solid var(--amber);border-radius:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">
+            <span class="badge badge-earn">${escapeHtml(a.tag)}</span>
+            ${a.metrics.map((mt) => `<span class="badge badge-l">${escapeHtml(mt)}</span>`).join("")}
+          </div>
+          ${a.bullets.length ? `<ul style="margin:4px 0 8px 18px;padding:0;font-size:0.83rem;color:#e2e8f0;">${a.bullets.map((b) => `<li style="margin-bottom:3px;">${highlightKeywords(b)}</li>`).join("")}</ul>` : ""}
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <a class="pill-btn" href="${a.ebookPdfUrl}" target="_blank" onclick="event.stopPropagation()">📑 財報電子書 PDF</a>
+            <a class="pill-btn" href="${a.confPdfUrl}" target="_blank" onclick="event.stopPropagation()">🎤 法說會簡報 PDF</a>
+            ${a.urls.map((u, idx) => `<a class="pill-btn" href="${escapeHtml(u)}" target="_blank" onclick="event.stopPropagation()">🔗 原文附件 ${idx + 1}</a>`).join("")}
+          </div>
+        </div>`;
     }
 
     function pickStockFromInput() {
@@ -827,14 +876,18 @@
         </div>
         `}
 
-        <div class="section-title">📰 近期財報與重大訊息 (${relatedNews.length} 筆)</div>
+        <div class="section-title">📰 近期財報、法說會與重點劃線 (${relatedNews.length} 筆)</div>
         ${relatedNews.length ? relatedNews.map((m) => `
           <div class="news-item">
             <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
               <strong>${escapeHtml(m.title)}</strong>
               <span class="subtitle" style="white-space:nowrap;">${formatDate(m.date)} ${escapeHtml(m.time)}</span>
             </div>
-            <div class="summary-text" style="max-width:none;">${escapeHtml(m.summary || "無詳細說明")}</div>
+            ${renderAnalysisBlock(m)}
+            <details style="margin-top:6px;">
+              <summary style="cursor:pointer;font-size:0.8rem;color:var(--muted);">展開完整原文內容</summary>
+              <div class="summary-text" style="max-width:none;white-space:pre-wrap;margin-top:6px;">${escapeHtml(m.summary || "無詳細說明")}</div>
+            </details>
           </div>
         `).join("") : `<div class="empty" style="padding:20px;">近期無重大訊息公告</div>`}
       `;
@@ -1236,6 +1289,64 @@
       const date = document.getElementById("dateFilter").value;
       const wrap = document.getElementById("tableWrap");
 
+      if (currentTab === "revHighs") {
+        const rh = store.revenueHighs || {};
+        const months = Object.keys(rh).sort().reverse();
+        if (!months.length) {
+          wrap.innerHTML = `<div class="empty">正在等待 11 月起營收創新高資料寫入（請點右上角「更新資料」或稍候雲端排程完成）</div>`;
+          return;
+        }
+        const selMonth = window.__revHighMonth && rh[window.__revHighMonth] ? window.__revHighMonth : months[0];
+        const onlyPeak = !!window.__revHighOnlyPeak;
+        const rows = (rh[selMonth] || []).filter((r) => {
+          if (onlyPeak && !r.isAllTimeHigh) return false;
+          if (market !== "ALL" && r.market !== market) return false;
+          if (q && !`${r.code} ${r.name} ${r.industry}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const peakCount = (rh[selMonth] || []).filter((r) => r.isAllTimeHigh).length;
+        wrap.innerHTML = `
+          <div style="padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(15,23,42,0.5);">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <strong style="color:var(--amber);">📅 選擇月份（11月起）：</strong>
+              <select onchange="window.__revHighMonth=this.value; render();" style="padding:6px 10px;">
+                ${months.map((m) => `<option value="${m}" ${m === selMonth ? "selected" : ""}>民國 ${m.slice(0,3)} 年 ${m.slice(3)} 月 (${(rh[m]||[]).length} 家)</option>`).join("")}
+              </select>
+              <button class="tab ${!onlyPeak ? "active" : ""}" onclick="window.__revHighOnlyPeak=false; render();" style="padding:5px 10px;font-size:0.82rem;">全部雙成長強勢 (${(rh[selMonth]||[]).length})</button>
+              <button class="tab ${onlyPeak ? "active" : ""}" onclick="window.__revHighOnlyPeak=true; render();" style="padding:5px 10px;font-size:0.82rem;">🏆 只看創歷史新高 (${peakCount})</button>
+            </div>
+            <span class="subtitle">已從 2015 年起歷史月營收資料庫交叉驗證</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>自選</th><th>標籤</th><th>市場</th><th>個股（點擊看詳情）</th><th>產業別</th><th>當月營收 (仟元)</th><th>月增 MoM</th><th>年增 YoY</th><th>累計 YoY</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => {
+                const star = isWatched(r.code) ? "★" : "☆";
+                const badge = r.isAllTimeHigh
+                  ? `<span class="badge" style="background:linear-gradient(90deg,#fbbf24,#f472b6);color:#0f172a;font-weight:800;">🏆 創${r.peakYears || 10}年+新高</span>`
+                  : `<span class="badge badge-l">📈 雙成長強勢</span>`;
+                return `
+                  <tr class="clickable" onclick="openStockDetail('${escapeHtml(r.code)}')">
+                    <td onclick="toggleWatch('${escapeHtml(r.code)}', event)" style="font-size:1.1rem;color:var(--amber);text-align:center;">${star}</td>
+                    <td>${badge}</td>
+                    <td><span class="badge ${r.market === "上市" ? "badge-l" : "badge-o"}">${r.market}</span></td>
+                    <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
+                    <td style="color:var(--muted);font-size:0.82rem;">${escapeHtml(r.industry || "-")}</td>
+                    <td class="num"><strong>${formatNum(r.rev)}</strong></td>
+                    <td class="num up">+${Number(r.mom).toFixed(1)}%</td>
+                    <td class="num up"><strong>+${Number(r.yoy).toFixed(1)}%</strong></td>
+                    <td class="num ${Number(r.cumYoy) > 0 ? "up" : "down"}">${Number(r.cumYoy) > 0 ? "+" : ""}${Number(r.cumYoy).toFixed(1)}%</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+        return;
+      }
+
       if (currentTab === "usStocks" || currentTab === "usEtf") {
         const targetCat = currentTab === "usStocks" ? "美股" : "美股ETF";
         const rows = (store.usData?.stocks || []).filter((r) => {
@@ -1414,8 +1525,8 @@
                 <td><span class="badge ${m.market === "上市" ? "badge-l" : "badge-o"}">${m.market}</span></td>
                 <td><strong>${escapeHtml(m.code)}</strong><br>${escapeHtml(m.name)}</td>
                 <td>
-                  <div><strong>${escapeHtml(m.title)}</strong>${m.isEarnings ? '<span class="badge badge-earn">財報/營收</span>' : ''}</div>
-                  ${m.summary ? `<div class="summary-text">${escapeHtml(m.summary.slice(0, 90))}${m.summary.length > 90 ? "..." : ""}</div>` : ""}
+                  <div><strong>${escapeHtml(m.title)}</strong></div>
+                  ${m.isEarnings ? renderAnalysisBlock(m) : (m.summary ? `<div class="summary-text">${escapeHtml(m.summary.slice(0, 90))}${m.summary.length > 90 ? "..." : ""}</div>` : "")}
                 </td>
                 <td class="num">${formatNum(m.revenue)}</td>
                 <td class="num"><strong>${escapeHtml(m.eps)}</strong></td>
