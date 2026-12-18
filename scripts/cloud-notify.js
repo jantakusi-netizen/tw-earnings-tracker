@@ -754,7 +754,7 @@ async function main() {
     }
   }
 
-  // Progressively cache official 主要經營業務 + 產品營收比重 (up to 40 missing stocks per run)
+  // Progressively cache official 主要經營業務 + 產品營收比重 in parallel batches (up to 250 stocks per run)
   const profilesCache = readJsonSafe(PROFILES_FILE, {});
   const priorityCodes = [
     "2330", "2317", "2454", "2308", "2881", "2882", "2303", "2603", "2382", "3231",
@@ -762,18 +762,32 @@ async function main() {
     "2002", "2609", "2615", "3293", "6488", "8069", "5274", "6669", "2345", "3017",
     ...Object.keys(financials),
   ];
-  const uniquePriority = [...new Set(priorityCodes)].filter((c) => financials[c] && !/^00\d+/.test(c));
+  const missingCodes = [...new Set(priorityCodes)]
+    .filter((c) => financials[c] && !/^00\d+/.test(c))
+    .filter((code) => {
+      const existing = profilesCache[code];
+      const hasBiz = typeof existing === "string" ? !!existing : !!existing?.mainBusiness;
+      const hasMix = typeof existing === "object" && existing !== null && existing.productMix !== undefined;
+      return !(hasBiz && hasMix);
+    })
+    .slice(0, 250);
+
   let fetchedBiz = 0;
-  for (const code of uniquePriority) {
-    const existing = profilesCache[code];
-    const hasBiz = typeof existing === "string" ? !!existing : !!existing?.mainBusiness;
-    const hasMix = typeof existing === "object" && existing !== null && existing.productMix !== undefined;
-    if (hasBiz && hasMix) continue;
-    if (fetchedBiz >= 35) break;
-    const biz = hasBiz ? (typeof existing === "string" ? existing : existing.mainBusiness) : await fetchMainBusiness(code);
-    const mix = hasMix ? existing.productMix : await fetchProductMix(code);
-    profilesCache[code] = { mainBusiness: biz || "", productMix: mix };
-    fetchedBiz++;
+  for (let i = 0; i < missingCodes.length; i += 15) {
+    const batch = missingCodes.slice(i, i + 15);
+    await Promise.allSettled(
+      batch.map(async (code) => {
+        const existing = profilesCache[code];
+        const hasBiz = typeof existing === "string" ? !!existing : !!existing?.mainBusiness;
+        const hasMix = typeof existing === "object" && existing !== null && existing.productMix !== undefined;
+        const [biz, mix] = await Promise.all([
+          hasBiz ? Promise.resolve(typeof existing === "string" ? existing : existing.mainBusiness) : fetchMainBusiness(code),
+          hasMix ? Promise.resolve(existing.productMix) : fetchProductMix(code),
+        ]);
+        profilesCache[code] = { mainBusiness: biz || "", productMix: mix };
+        fetchedBiz++;
+      })
+    );
   }
   if (fetchedBiz > 0) {
     fs.writeFileSync(PROFILES_FILE, JSON.stringify(profilesCache, null, 2), "utf-8");
