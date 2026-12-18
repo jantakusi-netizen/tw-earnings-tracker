@@ -2,8 +2,8 @@ name: TW Earnings Cloud Notifier & Pages
 
 on:
   schedule:
-    # 台灣時間 08:00 ~ 23:59 (UTC 00:00 ~ 15:59) 每 15 分鐘檢查並更新網頁
-    - cron: "*/15 0-15 * * *"
+    # 每 1 小時整點自動掃描一次（全天 24 小時）並有新財報／營收立即推播
+    - cron: "0 * * * *"
   push:
     branches: [main]
   workflow_dispatch:

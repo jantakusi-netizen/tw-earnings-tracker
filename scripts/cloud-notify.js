@@ -1005,7 +1005,7 @@ async function main() {
   fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(publicPayload), "utf-8");
   console.log(`Saved public/data.json (${announcements.length} announcements, ${history.length} earnings history).`);
 
-  // 5. Check new earnings announcements for LINE / Discord (only push today's TW date so stale backlog isn't sent next day)
+  // 5. Check new earnings/conference announcements AND newly filed monthly revenues for LINE / Discord
   const twNow = new Date(Date.now() + 8 * 3600 * 1000);
   const twY = twNow.getUTCFullYear();
   const twM = String(twNow.getUTCMonth() + 1).padStart(2, "0");
@@ -1019,37 +1019,54 @@ async function main() {
   const newItems = allEarnings.filter((x) => !notifiedSet.has(x.id));
   const todayNewItems = newItems.filter((x) => x.date === todayRoc || x.date === todayAd);
 
-  console.log(`Earnings: ${allEarnings.length}, New: ${newItems.length}, TodayNew: ${todayNewItems.length}`);
+  // Detect newly filed monthly revenue (only alert after initial baseline is seeded, to avoid spamming existing 11511 rows)
+  const hasRevBaseline = notifiedSet.has("__REV_BASELINE_SEEDED__");
+  const revKeysNow = allRevRows.map((r) => `rev_${r.month}_${r.code}`);
+  const newRevRows = hasRevBaseline
+    ? allRevRows.filter((r) => !notifiedSet.has(`rev_${r.month}_${r.code}`))
+    : [];
+  const filteredNewRev = watchSet.size > 0 ? newRevRows.filter((r) => watchSet.has(r.code)) : newRevRows;
 
-  if (todayNewItems.length === 0) {
-    if (newItems.length > 0) {
-      const updatedNotified = [...notifiedSet, ...newItems.map((x) => x.id)].slice(-1000);
-      fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updatedNotified, null, 2), "utf-8");
-    }
-    if (isManual) {
-      const testMsg = `📊 【雲端排程測試通知】GitHub Actions 連線正常！目前今日尚無未通知的新財報公告。\n\n🌐 即時看板：\n${DASHBOARD_URL}`;
-      if (discordUrl) await sendDiscord(discordUrl, testMsg);
-      if (lineToken) await sendLine(lineToken, lineToId, testMsg);
-      console.log("Sent manual test message.");
-    }
-    return;
+  console.log(`Earnings: ${allEarnings.length}, TodayNew: ${todayNewItems.length}, NewMonthlyRev: ${newRevRows.length}`);
+
+  const messagesToSend = [];
+  const filtered = watchSet.size > 0 ? todayNewItems.filter((x) => watchSet.has(x.code)) : todayNewItems;
+  if (filtered.length > 0) {
+    messagesToSend.push(formatMessage(filtered, `📊 【台股即時財報／法說通知】新公布 ${filtered.length} 筆`));
+  }
+  if (filteredNewRev.length > 0) {
+    const sortedRev = [...filteredNewRev].sort((a, b) => b.yoy - a.yoy);
+    const revLines = sortedRev.slice(0, 12).map(
+      (r) => `• [${r.market}] ${r.code} ${r.name} (${r.month.slice(0,3)}/${r.month.slice(3)}月營收)\n  營收: ${Number(r.rev).toLocaleString("zh-TW")} 仟元 | 月增 ${r.mom > 0 ? "+" : ""}${r.mom.toFixed(1)}% | 年增 ${r.yoy > 0 ? "+" : ""}${r.yoy.toFixed(1)}%\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(r.code)}`
+    );
+    if (sortedRev.length > 12) revLines.push(`\n...本小時共有 ${sortedRev.length} 家公司新公布月營收，請至看板查看完整清單。`);
+    revLines.push(`\n🌐 完整大盤與營收看板：\n${DASHBOARD_URL}`);
+    messagesToSend.push(`📈 【台股月營收新公布通知】本小時新增 ${sortedRev.length} 家\n\n${revLines.join("\n")}`);
   }
 
-  const filtered = watchSet.size > 0 ? todayNewItems.filter((x) => watchSet.has(x.code)) : todayNewItems;
-
-  if (filtered.length > 0) {
-    const msg = formatMessage(filtered, `📊 【台股即時財報通知】新公布 ${filtered.length} 筆`);
+  if (messagesToSend.length > 0) {
+    const combined = messagesToSend.join("\n\n──────────\n\n");
     if (discordUrl) {
-      await sendDiscord(discordUrl, msg);
+      await sendDiscord(discordUrl, combined);
       console.log("Discord sent.");
     }
     if (lineToken) {
-      await sendLine(lineToken, lineToId, msg);
+      await sendLine(lineToken, lineToId, combined);
       console.log("LINE sent.");
     }
+  } else if (isManual) {
+    const testMsg = `📊 【雲端排程測試通知】GitHub Actions 每小時掃描正常運作中！目前尚無未通知的新財報或月營收。\n\n🌐 即時看板：\n${DASHBOARD_URL}`;
+    if (discordUrl) await sendDiscord(discordUrl, testMsg);
+    if (lineToken) await sendLine(lineToken, lineToId, testMsg);
+    console.log("Sent manual test message.");
   }
 
-  const updatedNotified = [...notifiedSet, ...newItems.map((x) => x.id)].slice(-1000);
+  // Persist seen IDs (keep latest 5000 keys so both announcements and monthly revenue keys fit cleanly)
+  const nextSet = new Set(notifiedSet);
+  nextSet.add("__REV_BASELINE_SEEDED__");
+  for (const x of newItems) nextSet.add(x.id);
+  for (const k of revKeysNow) nextSet.add(k);
+  const updatedNotified = Array.from(nextSet).slice(-5000);
   fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updatedNotified, null, 2), "utf-8");
   console.log("Updated data/notified.json.");
 }
