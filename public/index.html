@@ -300,7 +300,7 @@
             <button class="tab" id="tfBtnLive" onclick="setKlineTf('Live')" style="padding:4px 10px;font-size:0.8rem;border:none;color:var(--accent);">⚡ 即時走勢</button>
             <button class="tab active" id="tfBtnD" onclick="setKlineTf('D')" style="padding:4px 10px;font-size:0.8rem;border:none;">日K</button>
             <button class="tab" id="tfBtnW" onclick="setKlineTf('W')" style="padding:4px 10px;font-size:0.8rem;border:none;">週K</button>
-            <button class="tab" id="tfBtnM" onclick="setKlineTf('M')" style="padding:4px 10px;font-size:0.8rem;border:none;">月K</button>
+            <button class="tab" id="tfBtnM" onclick="setKlineTf('M')" style="padding:4px 10px;font-size:0.8rem;border:none;">月K (2000~今)</button>
           </div>
           <div class="quick-chips" id="klineQuickChips">
             <button class="chip" onclick="renderMainKline('TAIEX', '加權指數 TAIEX')">加權指數</button>
@@ -1289,7 +1289,11 @@
       const ma20 = chart.addLineSeries({ color: "#38bdf8", lineWidth: 1.5, title: "MA20" });
       ma20.setData(calcMA(data, 20));
 
-      chart.timeScale().fitContent();
+      if (data.length > 360) {
+        chart.timeScale().setVisibleLogicalRange({ from: data.length - 160, to: data.length + 5 });
+      } else {
+        chart.timeScale().fitContent();
+      }
 
       if (ohlcLabelId) {
         const lbl = document.getElementById(ohlcLabelId);
@@ -1317,8 +1321,7 @@
     }
 
     async function fetchFinMindKline(code) {
-      const start = new Date(Date.now() - 120 * 86400 * 1000).toISOString().slice(0, 10);
-      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(code)}&start_date=${start}`;
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(code)}&start_date=2000-01-01`;
       const res = await fetch(url);
       const json = await res.json();
       if (json.status === 200 && Array.isArray(json.data)) {

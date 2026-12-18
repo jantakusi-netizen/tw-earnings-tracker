@@ -93,7 +93,13 @@ function getRecentMonthDates(count = 4) {
   return dates;
 }
 
+const Y2000_TS = 946684800; // 2000-01-01 UTC
+
 async function fetchTaiexKline() {
+  try {
+    const y = await fetchYahooChart("^TWII", "2000");
+    if (y && y.kline && y.kline.length) return y.kline;
+  } catch {}
   const map = new Map();
   for (const d of getRecentMonthDates(4)) {
     try {
@@ -101,23 +107,8 @@ async function fetchTaiexKline() {
       if (json && Array.isArray(json.data)) {
         for (const row of json.data) {
           const time = rocDateToIso(row[0]);
-          const open = toNum(row[1]);
-          const high = toNum(row[2]);
-          const low = toNum(row[3]);
-          const close = toNum(row[4]);
-          if (time && open && high && low && close) {
-            map.set(time, { time, open, high, low, close, volume: 0 });
-          }
-        }
-      }
-      const volJson = await fetchJson(`https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=${d}`);
-      if (volJson && Array.isArray(volJson.data)) {
-        for (const row of volJson.data) {
-          const time = rocDateToIso(row[0]);
-          const amtBillion = toNum(row[2]); // 成交金額(元) -> 轉億元
-          if (time && map.has(time) && amtBillion) {
-            map.get(time).volume = Number((amtBillion / 1e8).toFixed(1));
-          }
+          const open = toNum(row[1]), high = toNum(row[2]), low = toNum(row[3]), close = toNum(row[4]);
+          if (time && open && high && low && close) map.set(time, { time, open, high, low, close, volume: 0 });
         }
       }
     } catch {}
@@ -149,19 +140,21 @@ async function fetchStockKline(code) {
 }
 
 async function fetchYahooChart(symbol, range = "4mo") {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`;
+  const p2 = Math.floor(Date.now() / 1000);
+  const query = range === "2000" ? `period1=${Y2000_TS}&period2=${p2}&interval=1d` : `range=${range}&interval=1d`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?${query}`;
   const json = await fetchJson(url);
   const res = json?.chart?.result?.[0];
   if (!res) return null;
   const meta = res.meta || {};
   const ts = res.timestamp || [];
   const q = res.indicators?.quote?.[0] || {};
-  const kline = [];
+  const klineMap = new Map();
   for (let i = 0; i < ts.length; i++) {
     const o = q.open?.[i], h = q.high?.[i], l = q.low?.[i], c = q.close?.[i], v = q.volume?.[i];
-    if (o != null && h != null && l != null && c != null) {
+    if (o != null && h != null && l != null && c != null && o > 0 && h > 0 && l > 0 && c > 0) {
       const time = new Date(ts[i] * 1000).toISOString().slice(0, 10);
-      kline.push({
+      klineMap.set(time, {
         time,
         open: Number(o.toFixed(2)),
         high: Number(h.toFixed(2)),
@@ -171,6 +164,7 @@ async function fetchYahooChart(symbol, range = "4mo") {
       });
     }
   }
+  const kline = Array.from(klineMap.values()).sort((a, b) => a.time.localeCompare(b.time));
   const last = kline[kline.length - 1] || {};
   const prevClose = meta.chartPreviousClose || (kline.length > 1 ? kline[kline.length - 2].close : last.close) || 0;
   const price = meta.regularMarketPrice || last.close || 0;
@@ -258,7 +252,9 @@ async function fetchUsMarketData() {
   const klines = {};
   const stocks = [];
 
-  const idxRes = await Promise.allSettled(indexDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol) })));
+  const idxRes = await Promise.allSettled(
+    indexDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol, ["^GSPC", "^IXIC", "^SOX"].includes(d.symbol) ? "2000" : "1mo") }))
+  );
   for (const r of idxRes) {
     if (r.status === "fulfilled" && r.value.data) {
       const { d, data } = r.value;
@@ -276,7 +272,7 @@ async function fetchUsMarketData() {
     }
   }
 
-  const stkRes = await Promise.allSettled(stockDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol) })));
+  const stkRes = await Promise.allSettled(stockDefs.map(async (d) => ({ d, data: await fetchYahooChart(d.symbol, "5y") })));
   for (const r of stkRes) {
     if (r.status === "fulfilled" && r.value.data) {
       const { d, data } = r.value;
@@ -880,10 +876,6 @@ async function main() {
 
   const taiexKline = await fetchTaiexKline();
   const stockKlines = {};
-  for (const code of ["2330", "2317", "2454", "2308", "2881", "2603"]) {
-    const k = await fetchStockKline(code);
-    if (k.length) stockKlines[code] = k;
-  }
 
   let twIntraday = null;
   try {
