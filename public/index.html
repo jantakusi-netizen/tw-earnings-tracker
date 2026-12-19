@@ -771,10 +771,17 @@
       window.open(`https://doc.twse.com.tw/server-java/t57sb01?step=9&kind=A&co_id=${encodeURIComponent(code)}&filename=${encodeURIComponent(exactFile)}`, "_blank");
     }
 
+    function toInlinePdfUrl(url) {
+      if (!url) return "";
+      const m = String(url).match(/fileName=([^&]+\.pdf)/i);
+      if (m) return `https://mopsov.twse.com.tw/nas/STR/${m[1]}`;
+      return url;
+    }
+
     function openMopsConfPdf(code, directUrl, evt) {
       if (evt) evt.stopPropagation();
       const s = stockMap.get(code) || {};
-      const finalUrl = directUrl || s.confPdfUrl || "";
+      const finalUrl = toInlinePdfUrl(directUrl || s.confPdfUrl || "");
       if (finalUrl) {
         window.open(finalUrl, "_blank");
         return;
@@ -1158,9 +1165,9 @@
           <button type="button" class="btn-outline" style="border-color:var(--amber);color:var(--amber);" onclick="openDirectFullReport('${escapeHtml(s.code)}', event)">📊 直開正式財報全文 (免查詢)</button>
           <button type="button" class="btn-outline" onclick="openTwseReportPdf('${escapeHtml(s.code)}', '', event)">📥 財報 PDF 檔</button>
           ${s.confPdfUrl
-            ? `<a class="btn-outline" style="border-color:var(--accent);color:var(--accent);font-weight:700;" href="${escapeHtml(s.confPdfUrl)}" target="_blank">🎤 直接下載法說簡報 PDF (${escapeHtml(s.confDate || "最新")})</a>`
-            : `<button type="button" class="btn-outline" style="opacity:0.65;" onclick="openMopsConfPdf('${escapeHtml(s.code)}', '', event)">🎤 法說簡報 PDF (近半年無)</button>`}
-          ${s.confPdfEnUrl ? `<a class="btn-outline" href="${escapeHtml(s.confPdfEnUrl)}" target="_blank">🎤 英文法說簡報 PDF</a>` : ""}
+            ? `<a class="btn-outline" style="border-color:var(--accent);color:var(--accent);font-weight:700;" href="${escapeHtml(toInlinePdfUrl(s.confPdfUrl))}" target="_blank">📖 直接開啟法說簡報 (${escapeHtml(s.confDate || "最新")})</a>`
+            : `<button type="button" class="btn-outline" style="opacity:0.65;" onclick="openMopsConfPdf('${escapeHtml(s.code)}', '', event)">📖 法說簡報 (近半年無)</button>`}
+          ${s.confPdfEnUrl ? `<a class="btn-outline" href="${escapeHtml(toInlinePdfUrl(s.confPdfEnUrl))}" target="_blank">📖 英文法說簡報</a>` : ""}
           <a class="btn-outline" href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(s.code)}.TW" target="_blank">📈 Yahoo 股市</a>
           <a class="btn-outline" href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(s.code)}" target="_blank">📊 Goodinfo</a>
         </div>
@@ -1647,8 +1654,8 @@
                       <div class="subtitle" style="margin-top:3px;">📍 ${escapeHtml(c.location || "")}</div>
                     </td>
                     <td onclick="event.stopPropagation()" style="white-space:nowrap;">
-                      ${c.pdfChUrl ? `<a class="pill-btn" style="border-color:var(--accent);color:var(--accent);display:inline-block;margin-bottom:4px;" href="${escapeHtml(c.pdfChUrl)}" target="_blank">📥 中文簡報 PDF</a><br>` : `<span class="subtitle">尚未上傳</span>`}
-                      ${c.pdfEnUrl ? `<a class="pill-btn" style="display:inline-block;" href="${escapeHtml(c.pdfEnUrl)}" target="_blank">📥 英文簡報 PDF</a>` : ""}
+                      ${c.pdfChUrl ? `<a class="pill-btn" style="border-color:var(--accent);color:var(--accent);display:inline-block;margin-bottom:4px;" href="${escapeHtml(toInlinePdfUrl(c.pdfChUrl))}" target="_blank">📖 開啟中文簡報</a><br>` : `<span class="subtitle">尚未上傳</span>`}
+                      ${c.pdfEnUrl ? `<a class="pill-btn" style="display:inline-block;" href="${escapeHtml(toInlinePdfUrl(c.pdfEnUrl))}" target="_blank">📖 開啟英文簡報</a>` : ""}
                     </td>
                   </tr>`;
               }).join("")}

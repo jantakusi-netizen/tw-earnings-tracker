@@ -276,7 +276,7 @@ function isEarningsAnnouncement(title) {
 
 function makeMopsStrPdfUrl(fileName) {
   if (!fileName) return "";
-  return `https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&filePath=/home/html/nas/STR/&fileName=${encodeURIComponent(fileName)}&functionName=t100sb02_1`;
+  return `https://mopsov.twse.com.tw/nas/STR/${encodeURIComponent(fileName)}`;
 }
 
 async function fetchProductMix(code) {
