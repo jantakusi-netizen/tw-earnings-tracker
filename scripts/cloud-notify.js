@@ -1010,10 +1010,22 @@ async function main() {
   const notifiedSet = new Set(Array.isArray(notifiedList) ? notifiedList : []);
   const newItems = allEarnings.filter((x) => !notifiedSet.has(x.id));
   const yest = new Date(Date.now() + 8 * 3600 * 1000 - 24 * 3600 * 1000);
-  const yRoc = `${yest.getUTCFullYear() - 1911}${String(yest.getUTCMonth() + 1).padStart(2, "0")}${String(yest.getUTCDate()).padStart(2, "0")}`;
-  const yAd = `${yest.getUTCFullYear()}${String(yest.getUTCMonth() + 1).padStart(2, "0")}${String(yest.getUTCDate()).padStart(2, "0")}`;
+  const yY = yest.getUTCFullYear();
+  const yM = String(yest.getUTCMonth() + 1).padStart(2, "0");
+  const yD = String(yest.getUTCDate()).padStart(2, "0");
+  const yRoc = `${yY - 1911}${yM}${yD}`;
+  const yAd = `${yY}${yM}${yD}`;
+  const todayRocSlash = `${twY - 1911}/${twM}/${twD}`;
+  const yRocSlash = `${yY - 1911}/${yM}/${yD}`;
+
   // 櫃買 OpenAPI 常延遲一天更新，所以涵蓋「今天＋昨天」的新公告（已通知過的不會重複）
   const todayNewItems = newItems.filter((x) => [todayRoc, todayAd, yRoc, yAd].includes(x.date));
+
+  // Detect today/yesterday investor conferences with newly uploaded presentation PDFs
+  const recentConfWithPdf = (confData.list || []).filter(
+    (c) => c.pdfChUrl && [todayRocSlash, yRocSlash].includes(c.date) && !notifiedSet.has(`conf_${c.code}_${c.date}_${c.pdfCh}`)
+  );
+  const filteredNewConf = watchSet.size > 0 ? recentConfWithPdf.filter((c) => watchSet.has(c.code)) : recentConfWithPdf;
 
   // Detect newly filed monthly revenue (only alert after initial baseline is seeded, to avoid spamming existing 11511 rows)
   const hasRevBaseline = notifiedSet.has("__REV_BASELINE_SEEDED__");
@@ -1023,12 +1035,26 @@ async function main() {
     : [];
   const filteredNewRev = watchSet.size > 0 ? newRevRows.filter((r) => watchSet.has(r.code)) : newRevRows;
 
-  console.log(`Earnings: ${allEarnings.length}, TodayNew: ${todayNewItems.length}, NewMonthlyRev: ${newRevRows.length}`);
+  console.log(`Earnings: ${allEarnings.length}, TodayNew: ${todayNewItems.length}, NewConfPDF: ${recentConfWithPdf.length}, NewMonthlyRev: ${newRevRows.length}`);
 
   const messagesToSend = [];
   const filtered = watchSet.size > 0 ? todayNewItems.filter((x) => watchSet.has(x.code)) : todayNewItems;
   if (filtered.length > 0) {
     messagesToSend.push(formatMessage(filtered, `📊 【台股即時財報／法說通知】新公布 ${filtered.length} 筆`));
+  }
+  if (filteredNewConf.length > 0) {
+    const confLines = filteredNewConf.slice(0, 10).map((c) => {
+      const fin = financials[c.code] || {};
+      const stats = [
+        fin.eps && fin.eps !== "N/A" ? `EPS ${fin.eps}元` : "",
+        fin.grossMargin ? `毛利率 ${fin.grossMargin}%` : "",
+        fin.monthlyYoY ? `月營收YoY ${Number(fin.monthlyYoY) > 0 ? "+" : ""}${Number(fin.monthlyYoY).toFixed(1)}%` : "",
+      ].filter(Boolean).join(" | ");
+      return `• [${c.market}] ${c.code} ${c.name} (${c.date})${stats ? `\n  📌 ${stats}` : ""}\n  🎤 簡報PDF: ${c.pdfChUrl}\n  📊 個股看板: ${DASHBOARD_URL}?stock=${encodeURIComponent(c.code)}`;
+    });
+    if (filteredNewConf.length > 10) confLines.push(`\n...另有 ${filteredNewConf.length - 10} 場法說會簡報已上傳，請至看板「法說會簡報 PDF」查看。`);
+    confLines.push(`\n🌐 完整大盤與法說看板：\n${DASHBOARD_URL}`);
+    messagesToSend.push(`🎤 【法說會簡報新上傳通知】共 ${filteredNewConf.length} 家\n\n${confLines.join("\n")}`);
   }
   if (filteredNewRev.length > 0) {
     const sortedRev = [...filteredNewRev].sort((a, b) => b.yoy - a.yoy);
@@ -1061,6 +1087,7 @@ async function main() {
   const nextSet = new Set(notifiedSet);
   nextSet.add("__REV_BASELINE_SEEDED__");
   for (const x of newItems) nextSet.add(x.id);
+  for (const c of recentConfWithPdf) nextSet.add(`conf_${c.code}_${c.date}_${c.pdfCh}`);
   for (const k of revKeysNow) nextSet.add(k);
   const updatedNotified = Array.from(nextSet).slice(-5000);
   fs.writeFileSync(NOTIFIED_FILE, JSON.stringify(updatedNotified, null, 2), "utf-8");
