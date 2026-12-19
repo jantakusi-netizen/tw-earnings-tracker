@@ -1009,7 +1009,11 @@ async function main() {
   const notifiedList = readJsonSafe(NOTIFIED_FILE, []);
   const notifiedSet = new Set(Array.isArray(notifiedList) ? notifiedList : []);
   const newItems = allEarnings.filter((x) => !notifiedSet.has(x.id));
-  const todayNewItems = newItems.filter((x) => x.date === todayRoc || x.date === todayAd);
+  const yest = new Date(Date.now() + 8 * 3600 * 1000 - 24 * 3600 * 1000);
+  const yRoc = `${yest.getUTCFullYear() - 1911}${String(yest.getUTCMonth() + 1).padStart(2, "0")}${String(yest.getUTCDate()).padStart(2, "0")}`;
+  const yAd = `${yest.getUTCFullYear()}${String(yest.getUTCMonth() + 1).padStart(2, "0")}${String(yest.getUTCDate()).padStart(2, "0")}`;
+  // 櫃買 OpenAPI 常延遲一天更新，所以涵蓋「今天＋昨天」的新公告（已通知過的不會重複）
+  const todayNewItems = newItems.filter((x) => [todayRoc, todayAd, yRoc, yAd].includes(x.date));
 
   // Detect newly filed monthly revenue (only alert after initial baseline is seeded, to avoid spamming existing 11511 rows)
   const hasRevBaseline = notifiedSet.has("__REV_BASELINE_SEEDED__");

@@ -2,8 +2,8 @@ name: TW Earnings Cloud Notifier & Pages
 
 on:
   schedule:
-    # 每小時第 17 分自動掃描一次（錯開全球整點排程塞車）
-    - cron: "17 * * * *"
+    # 每小時第 30 分自動掃描一次，有新財報／法說／月營收立即推播
+    - cron: "30 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
