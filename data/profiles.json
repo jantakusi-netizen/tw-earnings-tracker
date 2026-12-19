@@ -34115,6 +34115,1970 @@
       ]
     }
   },
+  "6767": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "脊椎融合手術",
+          "pct": 75.92
+        },
+        {
+          "name": "脊椎壓迫性骨折治療手術產品",
+          "pct": 17.17
+        },
+        {
+          "name": "其他",
+          "pct": 4.89
+        },
+        {
+          "name": "骨水泥",
+          "pct": 1.73
+        },
+        {
+          "name": "勞務",
+          "pct": 0.29
+        }
+      ]
+    }
+  },
+  "6768": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "運動鞋",
+          "pct": 80.59
+        },
+        {
+          "name": "休閒鞋",
+          "pct": 18.1
+        },
+        {
+          "name": "其他",
+          "pct": 1.31
+        }
+      ]
+    }
+  },
+  "6770": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "邏輯產品",
+          "pct": 61.11
+        },
+        {
+          "name": "記憶體產品",
+          "pct": 38.89
+        }
+      ]
+    }
+  },
+  "6771": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2023年",
+      "items": [
+        {
+          "name": "廢(污)水代處理",
+          "pct": 72.91
+        },
+        {
+          "name": "其他",
+          "pct": 12.23
+        },
+        {
+          "name": "廢水處理藥劑及耗材",
+          "pct": 8
+        },
+        {
+          "name": "廢棄物處理",
+          "pct": 6.86
+        }
+      ]
+    }
+  },
+  "6776": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "系統產品",
+          "pct": 22.84
+        },
+        {
+          "name": "生活科技產品",
+          "pct": 21.32
+        },
+        {
+          "name": "橡膠及橡膠製品",
+          "pct": 20.04
+        },
+        {
+          "name": "資訊週邊產品",
+          "pct": 18.12
+        },
+        {
+          "name": "軟體產品",
+          "pct": 13.25
+        },
+        {
+          "name": "系統整合產品",
+          "pct": 4.27
+        },
+        {
+          "name": "其他",
+          "pct": 0.15
+        }
+      ]
+    }
+  },
+  "6781": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "鋰電池組",
+          "pct": 99.66
+        },
+        {
+          "name": "其他",
+          "pct": 0.34
+        }
+      ]
+    }
+  },
+  "6782": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "隱形眼鏡",
+          "pct": 99.95
+        },
+        {
+          "name": "其他",
+          "pct": 0.05
+        }
+      ]
+    }
+  },
+  "6785": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "委託服務實驗",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6788": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "晶圓製程AMC防治設備",
+          "pct": 90.63
+        },
+        {
+          "name": "RFID整合派工系統",
+          "pct": 7.83
+        },
+        {
+          "name": "其他",
+          "pct": 1.54
+        }
+      ]
+    }
+  },
+  "6789": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "影像感測器",
+          "pct": 76.13
+        },
+        {
+          "name": "微光學元件",
+          "pct": 21.72
+        },
+        {
+          "name": "其他",
+          "pct": 2.15
+        }
+      ]
+    }
+  },
+  "6790": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "家庭用紙",
+          "pct": 83
+        },
+        {
+          "name": "其他",
+          "pct": 10
+        },
+        {
+          "name": "清潔用品",
+          "pct": 7
+        }
+      ]
+    }
+  },
+  "6791": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "系統解決方案",
+          "pct": 94.17
+        },
+        {
+          "name": "其他服務",
+          "pct": 5.83
+        }
+      ]
+    }
+  },
+  "6792": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "電子陶瓷元件",
+          "pct": 60.08
+        },
+        {
+          "name": "模組與系統",
+          "pct": 32.17
+        },
+        {
+          "name": "其他電子零組件",
+          "pct": 7.75
+        }
+      ]
+    }
+  },
+  "6794": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "幹細胞分泌素",
+          "pct": 51.73
+        },
+        {
+          "name": "委託開發及製造服務業務(CDM",
+          "pct": 29.09
+        },
+        {
+          "name": "其他",
+          "pct": 14.44
+        },
+        {
+          "name": "細胞製劑",
+          "pct": 4.74
+        }
+      ]
+    }
+  },
+  "6796": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "數位醫學影像診斷裝置",
+          "pct": 67.68
+        },
+        {
+          "name": "其他",
+          "pct": 22.73
+        },
+        {
+          "name": "技術服務之顧客解決方案",
+          "pct": 9.59
+        }
+      ]
+    }
+  },
+  "6799": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "資訊通訊產品",
+          "pct": 75.38
+        },
+        {
+          "name": "消費型及其他產品",
+          "pct": 24.62
+        }
+      ]
+    }
+  },
+  "6803": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "焚化廠",
+          "pct": 23.38
+        },
+        {
+          "name": "電力",
+          "pct": 18.48
+        },
+        {
+          "name": "廢棄物處理",
+          "pct": 15.34
+        },
+        {
+          "name": "服務特許權協議",
+          "pct": 13.26
+        },
+        {
+          "name": "興建",
+          "pct": 9.67
+        },
+        {
+          "name": "其他",
+          "pct": 8.11
+        },
+        {
+          "name": "其他服務",
+          "pct": 7.8
+        },
+        {
+          "name": "清理運輸服務",
+          "pct": 3.07
+        },
+        {
+          "name": "焚化廠操作服務及售電",
+          "pct": 0.8
+        },
+        {
+          "name": "工業廢棄物處理",
+          "pct": 0.07
+        },
+        {
+          "name": "綜合規劃清理",
+          "pct": 0.01
+        }
+      ]
+    }
+  },
+  "6804": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "自行車",
+          "pct": 93.37
+        },
+        {
+          "name": "零件)",
+          "pct": 6.63
+        }
+      ]
+    }
+  },
+  "6805": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "折疊式手機轉軸",
+          "pct": 56.42
+        },
+        {
+          "name": "伺服器產品組件",
+          "pct": 36.29
+        },
+        {
+          "name": "筆記型電腦轉軸",
+          "pct": 6.41
+        },
+        {
+          "name": "其他",
+          "pct": 0.88
+        }
+      ]
+    }
+  },
+  "6807": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "室內家具",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6811": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "雲端及軟體服務",
+          "pct": 66.69
+        },
+        {
+          "name": "應用開發及其他軟體服務",
+          "pct": 18.79
+        },
+        {
+          "name": "加值型產品",
+          "pct": 14.52
+        }
+      ]
+    }
+  },
+  "6821": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "磁性元件",
+          "pct": 89.45
+        },
+        {
+          "name": "無線充電產品",
+          "pct": 10.55
+        }
+      ]
+    }
+  },
+  "6823": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "AMC化學濾網及配件",
+          "pct": 61.22
+        },
+        {
+          "name": "其他",
+          "pct": 38.79
+        }
+      ]
+    }
+  },
+  "6825": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "智慧門禁",
+          "pct": 60.3
+        },
+        {
+          "name": "智慧辦公",
+          "pct": 31.52
+        },
+        {
+          "name": "智慧零售",
+          "pct": 8.18
+        }
+      ]
+    }
+  },
+  "6829": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "光電及半導體設備零組件",
+          "pct": 72.18
+        },
+        {
+          "name": "航太零組件",
+          "pct": 27.82
+        }
+      ]
+    }
+  },
+  "6830": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "分析服務",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6831": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "散熱模組",
+          "pct": 99.95
+        },
+        {
+          "name": "其他",
+          "pct": 0.05
+        }
+      ]
+    }
+  },
+  "6834": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "厚膜電阻",
+          "pct": 39.04
+        },
+        {
+          "name": "金屬板電阻",
+          "pct": 34.55
+        },
+        {
+          "name": "薄膜電阻",
+          "pct": 25.97
+        },
+        {
+          "name": "其他",
+          "pct": 0.45
+        }
+      ]
+    }
+  },
+  "6835": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "軟性印刷電路板(FPC)",
+          "pct": 90.29
+        },
+        {
+          "name": "Wire Harness連接線組",
+          "pct": 9.71
+        }
+      ]
+    }
+  },
+  "6838": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "授權",
+          "pct": 50.17
+        },
+        {
+          "name": "勞務",
+          "pct": 40.23
+        },
+        {
+          "name": "商品銷售",
+          "pct": 9.59
+        }
+      ]
+    }
+  },
+  "6840": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "測試及報告",
+          "pct": 63.15
+        },
+        {
+          "name": "安規",
+          "pct": 24.46
+        },
+        {
+          "name": "國際市場准入認證",
+          "pct": 12.16
+        },
+        {
+          "name": "其他勞務",
+          "pct": 0.24
+        }
+      ]
+    }
+  },
+  "6841": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "商品銷售",
+          "pct": 74.15
+        },
+        {
+          "name": "雲端生醫平台",
+          "pct": 12.61
+        },
+        {
+          "name": "醫療人工智慧",
+          "pct": 11.77
+        },
+        {
+          "name": "醫療大數據",
+          "pct": 1.48
+        }
+      ]
+    }
+  },
+  "6843": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "球閥及蝶閥",
+          "pct": 94.48
+        },
+        {
+          "name": "維修",
+          "pct": 5.41
+        },
+        {
+          "name": "其他",
+          "pct": 0.11
+        }
+      ]
+    }
+  },
+  "6844": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "婦嬰用品",
+          "pct": 44.32
+        },
+        {
+          "name": "醫藥保健品",
+          "pct": 29.92
+        },
+        {
+          "name": "健康護理用品",
+          "pct": 21.88
+        },
+        {
+          "name": "其他",
+          "pct": 3.88
+        }
+      ]
+    }
+  },
+  "6846": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "保健食品配方",
+          "pct": 71.81
+        },
+        {
+          "name": "保健食品原料",
+          "pct": 27.57
+        },
+        {
+          "name": "其他",
+          "pct": 0.62
+        }
+      ]
+    }
+  },
+  "6854": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2021年",
+      "items": [
+        {
+          "name": "Chip on Carrier (CoC)",
+          "pct": 70.31
+        },
+        {
+          "name": "技術服務",
+          "pct": 28.27
+        },
+        {
+          "name": "其他",
+          "pct": 1.43
+        }
+      ]
+    }
+  },
+  "6855": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "數位手工具及零組件",
+          "pct": 99.71
+        },
+        {
+          "name": "其他",
+          "pct": 0.29
+        }
+      ]
+    }
+  },
+  "6856": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "商品銷售",
+          "pct": 60.82
+        },
+        {
+          "name": "廣告",
+          "pct": 26.11
+        },
+        {
+          "name": "節目製作",
+          "pct": 13.07
+        }
+      ]
+    }
+  },
+  "6859": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "模具及金屬零組件",
+          "pct": 97.94
+        },
+        {
+          "name": "其他",
+          "pct": 2.06
+        }
+      ]
+    }
+  },
+  "6861": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "X光平板感測器元件",
+          "pct": 70.17
+        },
+        {
+          "name": "X光平板感測器模組",
+          "pct": 27.83
+        },
+        {
+          "name": "其他",
+          "pct": 2
+        }
+      ]
+    }
+  },
+  "6862": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "一體成型式功率電感-PC產品",
+          "pct": 57.66
+        },
+        {
+          "name": "一體成型式功率電感-其他產",
+          "pct": 23.64
+        },
+        {
+          "name": "組裝式功率電感-其他產品",
+          "pct": 16.81
+        },
+        {
+          "name": "組裝式功率電感-主機板",
+          "pct": 1.89
+        }
+      ]
+    }
+  },
+  "6863": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "RFID 電子標籤",
+          "pct": 99.62
+        },
+        {
+          "name": "其他",
+          "pct": 0.38
+        }
+      ]
+    }
+  },
+  "6865": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "勞務",
+          "pct": 51.44
+        },
+        {
+          "name": "商品銷售",
+          "pct": 38.93
+        },
+        {
+          "name": "授權",
+          "pct": 9.63
+        }
+      ]
+    }
+  },
+  "6869": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "工程",
+          "pct": 53.16
+        },
+        {
+          "name": "電力",
+          "pct": 31.87
+        },
+        {
+          "name": "勞務",
+          "pct": 11.04
+        },
+        {
+          "name": "其他",
+          "pct": 3.93
+        }
+      ]
+    }
+  },
+  "6870": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "智慧商務建置及佈署",
+          "pct": 63.05
+        },
+        {
+          "name": "雲端數據分析及平台維運服務",
+          "pct": 35.29
+        },
+        {
+          "name": "其他",
+          "pct": 1.66
+        }
+      ]
+    }
+  },
+  "6872": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "NaviFUS",
+          "pct": 61.33
+        },
+        {
+          "name": "其他(受託試驗服務)",
+          "pct": 38.67
+        }
+      ]
+    }
+  },
+  "6873": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "建造合同",
+          "pct": 79.78
+        },
+        {
+          "name": "電力",
+          "pct": 11.55
+        },
+        {
+          "name": "商品銷售",
+          "pct": 4.46
+        },
+        {
+          "name": "勞務",
+          "pct": 4.21
+        }
+      ]
+    }
+  },
+  "6874": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "電腦軟體銷售",
+          "pct": 90.75
+        },
+        {
+          "name": "服務和維修收入",
+          "pct": 8.6
+        },
+        {
+          "name": "其他",
+          "pct": 0.65
+        }
+      ]
+    }
+  },
+  "6875": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "L606/L608",
+          "pct": 85.25
+        },
+        {
+          "name": "其他",
+          "pct": 14.75
+        }
+      ]
+    }
+  },
+  "6877": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "AOI檢測設備",
+          "pct": 42.78
+        },
+        {
+          "name": "OEM加熱設備",
+          "pct": 36.36
+        },
+        {
+          "name": "智能自動化設備",
+          "pct": 20.87
+        }
+      ]
+    }
+  },
+  "6881": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "工程",
+          "pct": 98.17
+        },
+        {
+          "name": "勞務",
+          "pct": 1.4
+        },
+        {
+          "name": "商品銷售",
+          "pct": 0.44
+        }
+      ]
+    }
+  },
+  "6884": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "售後服務",
+          "pct": 68.64
+        },
+        {
+          "name": "加值服務",
+          "pct": 31.36
+        }
+      ]
+    }
+  },
+  "6885": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "諮詢服務",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6887": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "化學纖維",
+          "pct": 45.44
+        },
+        {
+          "name": "設備工程",
+          "pct": 36.59
+        },
+        {
+          "name": "再生塑料",
+          "pct": 17.97
+        }
+      ]
+    }
+  },
+  "6890": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "運動鞋",
+          "pct": 89.36
+        },
+        {
+          "name": "休閒鞋",
+          "pct": 10.63
+        },
+        {
+          "name": "其他",
+          "pct": 0.01
+        }
+      ]
+    }
+  },
+  "6894": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "電解設備與耗材",
+          "pct": 53.24
+        },
+        {
+          "name": "再生金屬服務",
+          "pct": 46.1
+        },
+        {
+          "name": "其他",
+          "pct": 0.66
+        }
+      ]
+    }
+  },
+  "6895": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "AI液冷零組件",
+          "pct": 60.05
+        },
+        {
+          "name": "半導體製程設備零組件",
+          "pct": 24.45
+        },
+        {
+          "name": "商用真空微波管",
+          "pct": 7.94
+        },
+        {
+          "name": "軍用真空微波管",
+          "pct": 5.08
+        },
+        {
+          "name": "其他",
+          "pct": 2.47
+        }
+      ]
+    }
+  },
+  "6898": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "營運收入",
+          "pct": 69.13
+        },
+        {
+          "name": "講習訓練服務",
+          "pct": 30.38
+        },
+        {
+          "name": "其他",
+          "pct": 0.49
+        }
+      ]
+    }
+  },
+  "6899": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "電阻式觸控面板",
+          "pct": 50.54
+        },
+        {
+          "name": "其他",
+          "pct": 35.07
+        },
+        {
+          "name": "投射式電容觸控面板",
+          "pct": 14.39
+        }
+      ]
+    }
+  },
+  "6901": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "投資",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6902": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "信任雲服務",
+          "pct": 41.56
+        },
+        {
+          "name": "數位廣告服務",
+          "pct": 31.7
+        },
+        {
+          "name": "商業服務",
+          "pct": 26.74
+        }
+      ]
+    }
+  },
+  "6903": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "無塵室及機電空調統包工程",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6904": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "活動扳手",
+          "pct": 57.78
+        },
+        {
+          "name": "一般工具",
+          "pct": 26.1
+        },
+        {
+          "name": "鉗類",
+          "pct": 11.64
+        },
+        {
+          "name": "其他",
+          "pct": 4.48
+        }
+      ]
+    }
+  },
+  "6906": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "軟體技術服務",
+          "pct": 97.2
+        },
+        {
+          "name": "定向廣告",
+          "pct": 2.8
+        }
+      ]
+    }
+  },
+  "6907": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "微控制器",
+          "pct": 99.94
+        },
+        {
+          "name": "其他",
+          "pct": 0.06
+        }
+      ]
+    }
+  },
+  "6908": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2024年",
+      "items": [
+        {
+          "name": "遊戲主機及週邊商品",
+          "pct": 76.03
+        },
+        {
+          "name": "遊戲美術設計及其他",
+          "pct": 23.83
+        },
+        {
+          "name": "電腦周邊產品",
+          "pct": 0.14
+        }
+      ]
+    }
+  },
+  "6909": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "氣體檢測設備",
+          "pct": 60.04
+        },
+        {
+          "name": "維運及其他服務",
+          "pct": 39.96
+        }
+      ]
+    }
+  },
+  "6910": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "數位轉型",
+          "pct": 50.4
+        },
+        {
+          "name": "維護-訂閱與維護",
+          "pct": 30.19
+        },
+        {
+          "name": "授權-訂閱與維護",
+          "pct": 18.99
+        },
+        {
+          "name": "商品銷售",
+          "pct": 0.41
+        }
+      ]
+    }
+  },
+  "6913": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "連接線組-AIoT智能物聯網應",
+          "pct": 43.41
+        },
+        {
+          "name": "醫療用等連接",
+          "pct": 29.1
+        },
+        {
+          "name": "機能材料-工程型塑膠機能材",
+          "pct": 19.92
+        },
+        {
+          "name": "連接線組-電腦消費性電子連",
+          "pct": 7.57
+        }
+      ]
+    }
+  },
+  "6914": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "停車場收費及管理服務",
+          "pct": 93.04
+        },
+        {
+          "name": "停車場建置",
+          "pct": 3.45
+        },
+        {
+          "name": "其他",
+          "pct": 2.45
+        },
+        {
+          "name": "設備銷售",
+          "pct": 1.06
+        }
+      ]
+    }
+  },
+  "6916": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "STN顯示器模組",
+          "pct": 41.77
+        },
+        {
+          "name": "TFT顯示器模組",
+          "pct": 29.39
+        },
+        {
+          "name": "OLED顯示器面板及模組",
+          "pct": 25.66
+        },
+        {
+          "name": "其他",
+          "pct": 3.18
+        }
+      ]
+    }
+  },
+  "6918": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "創傷及矯正產品",
+          "pct": 73.86
+        },
+        {
+          "name": "代理產品",
+          "pct": 26.14
+        }
+      ]
+    }
+  },
+  "6919": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "健康食品",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6921": {
+    "mainBusiness": "",
+    "productMix": null
+  },
+  "6922": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "AI邊緣運算電腦",
+          "pct": 41.01
+        },
+        {
+          "name": "強固型無風扇寬溫工業電腦",
+          "pct": 33.86
+        },
+        {
+          "name": "垂直市場應用電腦",
+          "pct": 20.25
+        },
+        {
+          "name": "I/O卡及週邊產品及其他",
+          "pct": 4.87
+        }
+      ]
+    }
+  },
+  "6923": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "廢棄物處理服務",
+          "pct": 77.1
+        },
+        {
+          "name": "銅粉",
+          "pct": 19.22
+        },
+        {
+          "name": "環境整治工程",
+          "pct": 3.4
+        },
+        {
+          "name": "其他",
+          "pct": 0.29
+        }
+      ]
+    }
+  },
+  "6924": {
+    "mainBusiness": "",
+    "productMix": null
+  },
+  "6925": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "雲端資料分析服務",
+          "pct": 72.42
+        },
+        {
+          "name": "智能搜尋",
+          "pct": 24.76
+        },
+        {
+          "name": "搜尋引擎軟體與其他",
+          "pct": 2.82
+        }
+      ]
+    }
+  },
+  "6928": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "工業電腦(IPC)",
+          "pct": 80.4
+        },
+        {
+          "name": "其他",
+          "pct": 18.42
+        },
+        {
+          "name": "嵌入式板卡",
+          "pct": 1.18
+        }
+      ]
+    }
+  },
+  "6929": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "保健及藥品",
+          "pct": 57.86
+        },
+        {
+          "name": "其他",
+          "pct": 16.84
+        },
+        {
+          "name": "婦嬰用品",
+          "pct": 13.28
+        },
+        {
+          "name": "美妝及生活用品",
+          "pct": 12.02
+        }
+      ]
+    }
+  },
+  "6931": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "長期照顧服務",
+          "pct": 94.51
+        },
+        {
+          "name": "裝修設計服務",
+          "pct": 3.14
+        },
+        {
+          "name": "房地產租賃",
+          "pct": 1.45
+        },
+        {
+          "name": "其他",
+          "pct": 0.9
+        }
+      ]
+    }
+  },
+  "6933": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "人工智慧高效能運算解決方案",
+          "pct": 58.89
+        },
+        {
+          "name": "液冷整機櫃解決方案",
+          "pct": 30.28
+        },
+        {
+          "name": "高密度伺服器和存儲解決方案",
+          "pct": 6.75
+        },
+        {
+          "name": "其他",
+          "pct": 4.08
+        }
+      ]
+    }
+  },
+  "6934": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "勞務",
+          "pct": 71.16
+        },
+        {
+          "name": "產品銷售及其他收入",
+          "pct": 28.84
+        }
+      ]
+    }
+  },
+  "6936": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "非含藥飼料添加劑",
+          "pct": 35
+        },
+        {
+          "name": "治療性藥品",
+          "pct": 33.81
+        },
+        {
+          "name": "含藥飼料添加劑",
+          "pct": 29.15
+        },
+        {
+          "name": "寵物用藥與保健品",
+          "pct": 2.03
+        }
+      ]
+    }
+  },
+  "6937": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "半導體技術服務",
+          "pct": 31.79
+        },
+        {
+          "name": "機械設備",
+          "pct": 31
+        },
+        {
+          "name": "半導體客製化零組件",
+          "pct": 29.44
+        },
+        {
+          "name": "半導體智能系統",
+          "pct": 7.25
+        },
+        {
+          "name": "其他",
+          "pct": 0.53
+        }
+      ]
+    }
+  },
+  "6938": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "商品及系統整合",
+          "pct": 60.97
+        },
+        {
+          "name": "整合技術與服務",
+          "pct": 38.79
+        },
+        {
+          "name": "其他",
+          "pct": 0.24
+        }
+      ]
+    }
+  },
+  "6944": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "工程",
+          "pct": 79.5
+        },
+        {
+          "name": "服務收入",
+          "pct": 20.5
+        }
+      ]
+    }
+  },
+  "6945": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2023年",
+      "items": [
+        {
+          "name": "授權",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6947": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "焚化處理",
+          "pct": 48.05
+        },
+        {
+          "name": "電力",
+          "pct": 22.36
+        },
+        {
+          "name": "再生產品",
+          "pct": 19.78
+        },
+        {
+          "name": "物理處理",
+          "pct": 5.24
+        },
+        {
+          "name": "其他",
+          "pct": 4.57
+        }
+      ]
+    }
+  },
+  "6949": {
+    "mainBusiness": "",
+    "productMix": null
+  },
+  "6951": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2023年",
+      "items": [
+        {
+          "name": "醫療廢棄物",
+          "pct": 60.88
+        },
+        {
+          "name": "工業廢棄物處理",
+          "pct": 35.44
+        },
+        {
+          "name": "塑膠木材",
+          "pct": 1.93
+        },
+        {
+          "name": "污水處理",
+          "pct": 1.75
+        }
+      ]
+    }
+  },
+  "6952": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "鮮蛋",
+          "pct": 45.43
+        },
+        {
+          "name": "蛋加工品",
+          "pct": 38.47
+        },
+        {
+          "name": "調理食品",
+          "pct": 13.85
+        },
+        {
+          "name": "其他",
+          "pct": 2.25
+        }
+      ]
+    }
+  },
+  "6953": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "機械設備",
+          "pct": 88.42
+        },
+        {
+          "name": "其他",
+          "pct": 11.58
+        }
+      ]
+    }
+  },
+  "6955": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2023年",
+      "items": [
+        {
+          "name": "精子品質分析檢測儀及檢測耗",
+          "pct": 92.86
+        },
+        {
+          "name": "其他",
+          "pct": 7.14
+        }
+      ]
+    }
+  },
+  "6957": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "商用展示架",
+          "pct": 81.03
+        },
+        {
+          "name": "智能電動床機構件",
+          "pct": 12.34
+        },
+        {
+          "name": "其他",
+          "pct": 6.63
+        }
+      ]
+    }
+  },
+  "6958": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "租賃",
+          "pct": 37.59
+        },
+        {
+          "name": "融資租賃利息收入",
+          "pct": 22.63
+        },
+        {
+          "name": "分期付款利息",
+          "pct": 19.28
+        },
+        {
+          "name": "商品銷售",
+          "pct": 14.98
+        },
+        {
+          "name": "其他營業收入",
+          "pct": 5.08
+        },
+        {
+          "name": "資金貸與利息",
+          "pct": 0.44
+        }
+      ]
+    }
+  },
+  "6961": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "東北亞線",
+          "pct": 57.73
+        },
+        {
+          "name": "長程線",
+          "pct": 27.81
+        },
+        {
+          "name": "東南亞線",
+          "pct": 12.92
+        },
+        {
+          "name": "其他",
+          "pct": 1.54
+        }
+      ]
+    }
+  },
+  "6962": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "顯示器驅動IC",
+          "pct": 100
+        }
+      ]
+    }
+  },
+  "6965": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "運動鞋",
+          "pct": 73.95
+        },
+        {
+          "name": "休閒鞋",
+          "pct": 25.13
+        },
+        {
+          "name": "其他",
+          "pct": 0.92
+        }
+      ]
+    }
+  },
+  "6967": {
+    "mainBusiness": "",
+    "productMix": {
+      "year": "2025年",
+      "items": [
+        {
+          "name": "電子功能材料",
+          "pct": 83.89
+        },
+        {
+          "name": "經銷業務",
+          "pct": 16.11
+        }
+      ]
+    }
+  },
   "8069": {
     "mainBusiness": "電子紙顯示器",
     "productMix": {
